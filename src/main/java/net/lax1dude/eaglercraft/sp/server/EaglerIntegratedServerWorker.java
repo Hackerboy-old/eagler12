@@ -182,25 +182,50 @@ public class EaglerIntegratedServerWorker {
 			}
 			case IPCPacket05RequestData.ID: {
 				IPCPacket05RequestData pkt = (IPCPacket05RequestData) ipc;
-				if (pkt.request == IPCPacket05RequestData.REQUEST_LEVEL_EAG) {
+				if (pkt.request == IPCPacket05RequestData.REQUEST_LEVEL_EAG
+						|| pkt.request == IPCPacket05RequestData.REQUEST_LEVEL_MCA) {
 					try {
+						ensureSaveFormat();
 						if (currentProcess != null) {
 							currentProcess.saveAllWorlds(true);
 						}
-						if (anvilConverter != null) {
-							anvilConverter.getSaveLoader(pkt.worldName, false).flush();
+						anvilConverter.getSaveLoader(pkt.worldName, false).flush();
+						byte[] exported;
+						if (pkt.request == IPCPacket05RequestData.REQUEST_LEVEL_EAG) {
+							exported = WorldConverterEPK.exportWorld(pkt.worldName);
+						} else {
+							exported = WorldConverterMCA.exportWorld(pkt.worldName);
 						}
-						sendIPCPacket(new IPCPacket09RequestResponse(
-								WorldConverterEPK.exportWorld(pkt.worldName)));
+						sendIPCPacket(new IPCPacket09RequestResponse(exported));
 					} catch (Throwable t) {
 						sendIPCPacket(new IPCPacket15Crashed("COULD NOT EXPORT WORLD \"" + pkt.worldName
 								+ "\"!!!\n\n" + EagRuntime.getStackTrace(t)));
 						sendTaskFailed();
 					}
+				} else {
+					logger.error("Unknown IPCPacket05RequestData type {}", ((int) pkt.request & 0xFF));
+					sendTaskFailed();
 				}
 				break;
 			}
 			case IPCPacket06RenameWorldNBT.ID: {
+				tryStopServer();
+				IPCPacket06RenameWorldNBT pkt = (IPCPacket06RenameWorldNBT) ipc;
+				try {
+					ensureSaveFormat();
+					if (pkt.duplicate) {
+						if (((EaglerSaveFormat) anvilConverter).duplicateWorld(pkt.worldName, pkt.displayName) == null) {
+							throw new IOException("World \"" + pkt.worldName + "\" does not exist");
+						}
+					} else {
+						anvilConverter.renameWorld(pkt.worldName, pkt.displayName);
+					}
+					sendIPCPacket(new IPCPacketFFProcessKeepAlive(IPCPacket06RenameWorldNBT.ID));
+				} catch (Throwable t) {
+					sendIPCPacket(new IPCPacket15Crashed("COULD NOT " + (pkt.duplicate ? "DUPLICATE" : "RENAME")
+							+ " WORLD \"" + pkt.worldName + "\"!!!\n\n" + EagRuntime.getStackTrace(t)));
+					sendTaskFailed();
+				}
 				break;
 			}
 			case IPCPacket07ImportWorld.ID: {
@@ -216,7 +241,7 @@ public class EaglerIntegratedServerWorker {
 						throw new IOException("Client requested an unsupported export format!");
 					}
 					sendIPCPacket(new IPCPacketFFProcessKeepAlive(IPCPacket07ImportWorld.ID));
-				}catch(IOException ex) {
+				}catch(Throwable ex) {
 					sendIPCPacket(new IPCPacket15Crashed("COULD NOT IMPORT WORLD \"" + pkt.worldName + "\"!!!\n\n" + EagRuntime.getStackTrace(ex) + "\n\nFile is probably corrupt, try a different world"));
 					sendTaskFailed();
 				}
@@ -365,6 +390,17 @@ public class EaglerIntegratedServerWorker {
 
 	private static boolean isServerStopped() {
 		return currentProcess == null || !currentProcess.isServerRunning();
+	}
+
+	/**
+	 * The save format used to be created only when importing a world, which made
+	 * exporting (or duplicating) before the first import fail with a null pointer.
+	 */
+	private static void ensureSaveFormat() {
+		if (anvilConverter == null) {
+			anvilConverter = new EaglerSaveFormat(new VFile2(FileUtils.dataDir, "worlds"),
+					DataFixesManager.createFixer());
+		}
 	}
 
 	private static void tryStopServer() {

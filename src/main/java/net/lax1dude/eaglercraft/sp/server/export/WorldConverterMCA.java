@@ -147,7 +147,7 @@ public class WorldConverterMCA {
 				if (f.getName().contains("__MACOSX/")) continue;
 				if (f.isDirectory()) continue;
 				String lowerName = f.getName().toLowerCase();
-				if (!(lowerName.endsWith(".dat") || lowerName.endsWith(".dat_old") || lowerName.endsWith(".mca") || lowerName.endsWith(".mcr") || lowerName.endsWith(".bmp"))) continue;
+				if (!(lowerName.endsWith(".dat") || lowerName.endsWith(".dat_old") || lowerName.endsWith(".mca") || lowerName.endsWith(".mcr") || lowerName.endsWith(".bmp") || lowerName.endsWith("/icon.png") || lowerName.equals("icon.png"))) continue;
 				if (f.getName().length() < folderPrefixOffset) {
 					throw new IOException("Invalid world archive path: " + f.getName());
 				}
@@ -304,7 +304,7 @@ public class WorldConverterMCA {
 					logger.info("{}: Imported {} chunks successfully ({} bytes)", fileName, loadChunksCount, prog);
 				} else if (fileName.startsWith("playerdata/") || fileName.startsWith("stats/")) {
 					//TODO: LAN player inventories
-				} else if (fileName.startsWith("data/") || fileName.startsWith("players/") || fileName.startsWith("eagler/skulls/")) {
+				} else if (fileName.equals("icon.png") || fileName.startsWith("data/") || fileName.startsWith("players/") || fileName.startsWith("eagler/skulls/")) {
 					VFile2 ff = WorldsDB.newVFile(worldDir, fileName);
 					ff.setAllBytes(b);
 					prog += b.length;
@@ -451,17 +451,26 @@ public class WorldConverterMCA {
 					EaglerIntegratedServerWorker.sendProgress("singleplayer.busy.exporting.2", prog);
 				}
 			}
-			fileList = WorldsDB.newVFile(worldFolder, "players").listFiles(false);
-			for(int k = 0, l = fileList.size(); k < l; ++k) {
-				VFile2 dataFile = fileList.get(k);
-				zos.putNextEntry(new ZipEntry(folderName + "/players/" + dataFile.getName()));
-				b = dataFile.getAllBytes();
-				zos.write(b);
-				prog += b.length;
-				if (prog - lastProgUpdate > 25000) {
-					lastProgUpdate = prog;
-					EaglerIntegratedServerWorker.sendProgress("singleplayer.busy.exporting.2", prog);
+			// 1.12 stores player files in "playerdata"; "players" is the older Eaglercraft name
+			String[] playerFolders = new String[] { "playerdata", "players" };
+			for(int pf = 0; pf < playerFolders.length; ++pf) {
+				fileList = WorldsDB.newVFile(worldFolder, playerFolders[pf]).listFiles(false);
+				for(int k = 0, l = fileList.size(); k < l; ++k) {
+					VFile2 dataFile = fileList.get(k);
+					zos.putNextEntry(new ZipEntry(folderName + "/" + playerFolders[pf] + "/" + dataFile.getName()));
+					b = dataFile.getAllBytes();
+					zos.write(b);
+					prog += b.length;
+					if (prog - lastProgUpdate > 25000) {
+						lastProgUpdate = prog;
+						EaglerIntegratedServerWorker.sendProgress("singleplayer.busy.exporting.2", prog);
+					}
 				}
+			}
+			vf = WorldsDB.newVFile(worldFolder, "icon.png");
+			if(vf.exists()) {
+				zos.putNextEntry(new ZipEntry(folderName + "/icon.png"));
+				zos.write(vf.getAllBytes());
 			}
 			fileList = WorldsDB.newVFile(worldFolder, "eagler/skulls").listFiles(false);
 			for(int k = 0, l = fileList.size(); k < l; ++k) {

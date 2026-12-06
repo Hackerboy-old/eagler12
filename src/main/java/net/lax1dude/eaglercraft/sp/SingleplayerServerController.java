@@ -518,11 +518,31 @@ public class SingleplayerServerController {
 	}
 
 	public static boolean exportWorld(String worldName) {
+		return exportWorld(worldName, IPCPacket05RequestData.REQUEST_LEVEL_EAG);
+	}
+
+	/**
+	 * @param request
+	 *            {@link IPCPacket05RequestData#REQUEST_LEVEL_EAG} for an EPK
+	 *            archive or {@link IPCPacket05RequestData#REQUEST_LEVEL_MCA} for a
+	 *            vanilla world zip
+	 */
+	public static boolean exportWorld(String worldName, byte request) {
 		if (!isReady()) {
 			return false;
 		}
+		exportResponse = null;
 		statusState = IntegratedServerState.WORLD_EXPORTING;
-		sendIPCPacket(new IPCPacket05RequestData(worldName, IPCPacket05RequestData.REQUEST_LEVEL_EAG));
+		sendIPCPacket(new IPCPacket05RequestData(worldName, request));
+		return true;
+	}
+
+	public static boolean duplicateWorld(String worldName, String displayName) {
+		if (!isReady()) {
+			return false;
+		}
+		statusState = IntegratedServerState.WORLD_DUPLICATING;
+		sendIPCPacket(new IPCPacket06RenameWorldNBT(worldName, displayName, true));
 		return true;
 	}
 
