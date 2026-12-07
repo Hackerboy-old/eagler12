@@ -58,7 +58,6 @@ public class BlockRedstoneWire extends Block {
 			new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.0625D, 0.8125D),
 			new AxisAlignedBB(0.0D, 0.0D, 0.0D, 1.0D, 0.0625D, 1.0D) };
 	private boolean canProvidePower = true;
-	private final Set<BlockPos> blocksNeedingUpdate = Sets.<BlockPos>newHashSet();
 
 	public BlockRedstoneWire() {
 		super(Material.CIRCUITS);
@@ -161,79 +160,181 @@ public class BlockRedstoneWire extends Block {
 				|| worldIn.getBlockState(pos.down()).getBlock() == Blocks.GLOWSTONE;
 	}
 
-	private IBlockState updateSurroundingRedstone(World worldIn, BlockPos pos, IBlockState state) {
-		state = this.calculateCurrentChanges(worldIn, pos, pos, state);
-		List<BlockPos> list = Lists.newArrayList(this.blocksNeedingUpdate);
-		this.blocksNeedingUpdate.clear();
+	// ---- Alternate Current style wire handling ----
+	// All wires of a connected network are collected, their power levels are computed in
+	// a single pass (highest level first) and every changed wire is written once, instead of
+	// recursively re-evaluating the same wires many times.
 
-		for (BlockPos blockpos : list) {
-			worldIn.notifyNeighborsOfStateChange(blockpos, this, false);
+	private static final class WireNode {
+		final BlockPos pos;
+		final IBlockState state;
+		int oldPower;
+		int power;
+		final List<WireNode> outputs = new java.util.ArrayList<WireNode>(4);
+
+		WireNode(BlockPos pos, IBlockState state) {
+			this.pos = pos;
+			this.state = state;
+			this.oldPower = state.getValue(POWER).intValue();
 		}
-
-		return state;
 	}
 
-	private IBlockState calculateCurrentChanges(World worldIn, BlockPos pos1, BlockPos pos2, IBlockState state) {
-		IBlockState iblockstate = state;
-		int i = ((Integer) state.getValue(POWER)).intValue();
-		int j = 0;
-		j = this.getMaxCurrentStrength(worldIn, pos2, j);
+	private static boolean updating = false;
+	private static java.util.Map<BlockPos, WireNode> activeNetwork = null;
+	private static final List<BlockPos> deferred = new java.util.ArrayList<BlockPos>();
+
+	private IBlockState updateSurroundingRedstone(World worldIn, BlockPos pos, IBlockState state) {
+		if (updating) {
+			if (activeNetwork == null || !activeNetwork.containsKey(pos)) {
+				deferred.add(new BlockPos(pos));
+			}
+			return state;
+		}
+
+		updating = true;
+		try {
+			runNetworkUpdate(worldIn, pos);
+			int guard = 0;
+			while (!deferred.isEmpty() && guard++ < 8192) {
+				runNetworkUpdate(worldIn, deferred.remove(deferred.size() - 1));
+			}
+		} finally {
+			updating = false;
+			activeNetwork = null;
+			deferred.clear();
+		}
+
+		IBlockState now = worldIn.getBlockState(pos);
+		return now.getBlock() == this ? now : state;
+	}
+
+	private void runNetworkUpdate(World worldIn, BlockPos origin) {
+		java.util.Map<BlockPos, WireNode> nodes = new java.util.HashMap<BlockPos, WireNode>();
+		java.util.ArrayDeque<WireNode> queue = new java.util.ArrayDeque<WireNode>();
+
+		addNode(worldIn, origin, nodes, queue);
+		for (EnumFacing d : EnumFacing.Plane.HORIZONTAL) {
+			BlockPos side = origin.offset(d);
+			addNode(worldIn, side, nodes, queue);
+			addNode(worldIn, side.up(), nodes, queue);
+			addNode(worldIn, side.down(), nodes, queue);
+		}
+
+		if (nodes.isEmpty()) {
+			return;
+		}
+
+		activeNetwork = nodes;
+		List<WireNode> all = new java.util.ArrayList<WireNode>();
+
+		while (!queue.isEmpty()) {
+			WireNode node = queue.poll();
+			all.add(node);
+			BlockPos p = node.pos;
+			boolean upBlocked = worldIn.getBlockState(p.up()).isNormalCube();
+
+			for (EnumFacing d : EnumFacing.Plane.HORIZONTAL) {
+				BlockPos b = p.offset(d);
+				IBlockState bs = worldIn.getBlockState(b);
+
+				// wires this wire reads power from
+				link(worldIn, b, node, nodes, queue);
+				if (bs.isNormalCube()) {
+					if (!upBlocked) {
+						link(worldIn, b.up(), node, nodes, queue);
+					}
+				} else {
+					link(worldIn, b.down(), node, nodes, queue);
+				}
+
+				// wires that read power from this wire
+				BlockPos u = b.up();
+				BlockPos dn = b.down();
+				if (worldIn.getBlockState(u).getBlock() == this && !nodes.containsKey(u)
+						&& worldIn.getBlockState(u).getBlock() == this) {
+					// u reads b.down()==p when b is not a normal cube... handled by its own forward scan
+					addNode(worldIn, u, nodes, queue);
+				}
+				if (worldIn.getBlockState(dn).getBlock() == this && !nodes.containsKey(dn)) {
+					addNode(worldIn, dn, nodes, queue);
+				}
+			}
+		}
+
+		// external power (levers, torches, repeaters, ...), wires themselves excluded
+		List<WireNode>[] buckets = new List[16];
+		for (int i = 0; i < 16; i++) {
+			buckets[i] = new java.util.ArrayList<WireNode>();
+		}
+
 		this.canProvidePower = false;
-		int k = worldIn.isBlockIndirectlyGettingPowered(pos1);
+		for (WireNode node : all) {
+			node.power = Math.min(15, Math.max(0, worldIn.isBlockIndirectlyGettingPowered(node.pos)));
+		}
 		this.canProvidePower = true;
 
-		if (k > 0 && k > j - 1) {
-			j = k;
+		for (WireNode node : all) {
+			buckets[node.power].add(node);
 		}
 
-		int l = 0;
-
-		for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
-			BlockPos blockpos = pos1.offset(enumfacing);
-			boolean flag = blockpos.getX() != pos2.getX() || blockpos.getZ() != pos2.getZ();
-
-			if (flag) {
-				l = this.getMaxCurrentStrength(worldIn, blockpos, l);
-			}
-
-			if (worldIn.getBlockState(blockpos).isNormalCube() && !worldIn.getBlockState(pos1.up()).isNormalCube()) {
-				if (flag && pos1.getY() >= pos2.getY()) {
-					l = this.getMaxCurrentStrength(worldIn, blockpos.up(), l);
+		for (int level = 15; level > 1; level--) {
+			List<WireNode> bucket = buckets[level];
+			for (int i = 0; i < bucket.size(); i++) {
+				WireNode node = bucket.get(i);
+				if (node.power != level) {
+					continue;
 				}
-			} else if (!worldIn.getBlockState(blockpos).isNormalCube() && flag && pos1.getY() <= pos2.getY()) {
-				l = this.getMaxCurrentStrength(worldIn, blockpos.down(), l);
+				for (WireNode out : node.outputs) {
+					if (out.power < level - 1) {
+						out.power = level - 1;
+						buckets[level - 1].add(out);
+					}
+				}
 			}
 		}
 
-		if (l > j) {
-			j = l - 1;
-		} else if (j > 0) {
-			--j;
-		} else {
-			j = 0;
-		}
-
-		if (k > j - 1) {
-			j = k;
-		}
-
-		if (i != j) {
-			state = state.withProperty(POWER, Integer.valueOf(j));
-
-			if (worldIn.getBlockState(pos1) == iblockstate) {
-				worldIn.setBlockState(pos1, state, 2);
+		java.util.LinkedHashSet<BlockPos> notify = new java.util.LinkedHashSet<BlockPos>();
+		for (WireNode node : all) {
+			if (node.power == node.oldPower) {
+				continue;
 			}
-
-			this.blocksNeedingUpdate.add(pos1);
-
+			if (worldIn.getBlockState(node.pos) != node.state) {
+				continue;
+			}
+			worldIn.setBlockState(node.pos, node.state.withProperty(POWER, Integer.valueOf(node.power)), 2);
+			notify.add(node.pos);
 			EnumFacing[] values = EnumFacing._VALUES;
-			for (int i1 = 0; i1 < values.length; i1++) {
-				EnumFacing enumfacing1 = values[i1];
-				this.blocksNeedingUpdate.add(pos1.offset(enumfacing1));
+			for (int i = 0; i < values.length; i++) {
+				notify.add(node.pos.offset(values[i]));
 			}
 		}
 
-		return state;
+		for (BlockPos np : notify) {
+			worldIn.notifyNeighborsOfStateChange(np, this, false);
+		}
+	}
+
+	private WireNode addNode(World worldIn, BlockPos p, java.util.Map<BlockPos, WireNode> nodes,
+			java.util.ArrayDeque<WireNode> queue) {
+		WireNode node = nodes.get(p);
+		if (node == null) {
+			IBlockState st = worldIn.getBlockState(p);
+			if (st.getBlock() != this) {
+				return null;
+			}
+			node = new WireNode(new BlockPos(p), st);
+			nodes.put(node.pos, node);
+			queue.add(node);
+		}
+		return node;
+	}
+
+	private void link(World worldIn, BlockPos from, WireNode reader, java.util.Map<BlockPos, WireNode> nodes,
+			java.util.ArrayDeque<WireNode> queue) {
+		WireNode src = addNode(worldIn, from, nodes, queue);
+		if (src != null && src != reader) {
+			src.outputs.add(reader);
+		}
 	}
 
 	/**

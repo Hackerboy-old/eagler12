@@ -2480,6 +2480,17 @@ public abstract class EntityLivingBase extends Entity {
 		if (this.isHandActive()) {
 			ItemStack itemstack = this.getHeldItem(this.getActiveHand());
 
+			if (this.world.isRemote && itemstack != this.activeItemStack && !itemstack.func_190926_b()
+					&& itemstack.getItem() == this.activeItemStack.getItem()) {
+				// remote clients receive a fresh ItemStack object with every equipment packet; keep
+				// the use state instead of dropping it (fixes other players' shields not showing)
+				this.activeItemStack = itemstack;
+			} else if (this.world.isRemote && this.activeItemStack.func_190926_b() && !itemstack.func_190926_b()) {
+				// hand flag was set before the equipment arrived; re-bind now
+				this.activeItemStack = itemstack;
+				this.activeItemStackUseCount = itemstack.getMaxItemUseDuration();
+			}
+
 			if (itemstack == this.activeItemStack) {
 				if (this.getItemInUseCount() <= 25 && this.getItemInUseCount() % 4 == 0) {
 					this.updateItemUse(this.activeItemStack, 5);
