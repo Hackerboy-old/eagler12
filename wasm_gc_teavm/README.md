@@ -6,10 +6,11 @@ This folder contains the Gradle project for compiling the EaglercraftX 1.8 clien
 **TeaVM Fork: [https://github.com/Eaglercraft-TeaVM-Fork/eagler-teavm/tree/eagler-r3](https://github.com/Eaglercraft-TeaVM-Fork/eagler-teavm/tree/eagler-r3)**
 
 ### To compile the client:
-1. Run `CompileEPK` to compile the assets.epk file
-2. Run `CompileWASM` to compile the classes.wasm file
-3. Run `CompileEagRuntimeJS` to compile the eagruntime.js file
-4. Run `MakeWASMClientBundle` to bundle the client into an EPW file
+Run `./CompileWASMClient.sh` from this folder to execute the following steps in order:
+1. `CompileEPK` compiles the assets.epk file
+2. `CompileWASM` compiles the classes.wasm file
+3. `CompileEagRuntimeJS` compiles the eagruntime.js file
+4. `MakeWASMClientBundle` bundles the client into an EPW file
 
 The final assets.epw and offline download will be in the "javascript_dist" folder
 
