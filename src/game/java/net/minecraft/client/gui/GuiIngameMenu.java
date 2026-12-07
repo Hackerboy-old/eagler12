@@ -16,6 +16,7 @@ import net.lax1dude.eaglercraft.webview.GuiScreenPhishingWarning;
 import net.lax1dude.eaglercraft.webview.GuiScreenRecieveServerInfo;
 import net.lax1dude.eaglercraft.webview.GuiScreenServerInfo;
 import net.lax1dude.eaglercraft.voice.GuiVoiceMenu;
+import net.lax1dude.eaglercraft.voice.VoiceClientController;
 import net.minecraft.client.gui.achievement.GuiStats;
 import net.minecraft.client.gui.advancements.GuiScreenAdvancements;
 import net.minecraft.client.multiplayer.WorldClient;
@@ -91,14 +92,26 @@ public class GuiIngameMenu extends GuiScreen {
 			}
 		}
 		
-		if (PauseMenuCustomizeState.serverInfoMode != PauseMenuCustomizeState.DISCORD_MODE_NONE) {
-			this.buttonList.add(new GuiButtonWithStupidIcons(9, this.width / 2 - 100, this.height / 4 + 72 + (byte)-16,
+		boolean showServerInfo = PauseMenuCustomizeState.serverInfoMode != PauseMenuCustomizeState.DISCORD_MODE_NONE;
+		boolean showVoice = !this.mc.isIntegratedServerRunning() && VoiceClientController.isClientSupported()
+				&& VoiceClientController.isServerSupported();
+		int rowY = this.height / 4 + 72 - 16;
+		if (showServerInfo) {
+			GuiButton infoButton = new GuiButtonWithStupidIcons(9, this.width / 2 - 100, rowY,
 					PauseMenuCustomizeState.serverInfoButtonText, PauseMenuCustomizeState.icon_serverInfo_L,
 					PauseMenuCustomizeState.icon_serverInfo_L_aspect, PauseMenuCustomizeState.icon_serverInfo_R,
-					PauseMenuCustomizeState.icon_serverInfo_R_aspect));
+					PauseMenuCustomizeState.icon_serverInfo_R_aspect);
+			if (showVoice) {
+				infoButton.width = 98;
+			}
+			this.buttonList.add(infoButton);
 		}
-		this.buttonList.add(new GuiButton(10, this.width / 2 + 2, this.height / 4 + 72 - 16, 98, 20, "Voice Chat"));
-		
+		if (showVoice) {
+			GuiButton voiceButton = new GuiButton(10, showServerInfo ? this.width / 2 + 2 : this.width / 2 - 100,
+					rowY, showServerInfo ? 98 : 200, 20, I18n.format("eaglercraft.voice.title"));
+			this.buttonList.add(voiceButton);
+		}
+
 		if (!hasSentAutoSave) {
 			hasSentAutoSave = true;
 			SingleplayerServerController.autoSave();
