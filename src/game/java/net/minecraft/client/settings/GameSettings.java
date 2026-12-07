@@ -1270,8 +1270,8 @@ public class GameSettings {
 	}
 
 	public void setSoundLevel(SoundCategory category, float volume) {
-		this.mc.getSoundHandler().setSoundLevel(category, volume);
 		this.soundLevels.put(category, Float.valueOf(volume));
+		this.mc.getSoundHandler().setSoundLevel(category, volume);
 	}
 
 	/**

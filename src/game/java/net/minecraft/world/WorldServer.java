@@ -978,7 +978,9 @@ public class WorldServer extends World implements IThreadListener {
 	protected void onEntityRemoved(Entity entityIn) {
 		super.onEntityRemoved(entityIn);
 		this.entitiesById.removeObject(entityIn.getEntityId());
-		this.entitiesByUuid.remove(entityIn.getUniqueID());
+		if (this.entitiesByUuid.get(entityIn.getUniqueID()) == entityIn) {
+			this.entitiesByUuid.remove(entityIn.getUniqueID());
+		}
 		Entity[] aentity = entityIn.getParts();
 
 		if (aentity != null) {

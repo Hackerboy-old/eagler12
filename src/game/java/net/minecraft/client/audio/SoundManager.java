@@ -124,7 +124,8 @@ public class SoundManager {
 	}
 
 	private float getVolume(SoundCategory category) {
-		return category != null && category != SoundCategory.MASTER ? this.options.getSoundLevel(category) : 1.0F;
+		return category != null && category != SoundCategory.MASTER ? this.categoryVolumes[category.getCategoryId()]
+				: 1.0F;
 	}
 
 	public void setVolume(SoundCategory category, float volume) {
@@ -327,7 +328,7 @@ public class SoundManager {
 
 	private float getClampedVolume(ISound soundIn) {
 		return MathHelper.clamp(soundIn.getVolume() * this.getVolume(soundIn.getCategory())
-				* this.options.getSoundLevel(SoundCategory.MASTER), 0.0F, 1.0F);
+				* this.categoryVolumes[SoundCategory.MASTER.getCategoryId()], 0.0F, 1.0F);
 	}
 
 	/**
