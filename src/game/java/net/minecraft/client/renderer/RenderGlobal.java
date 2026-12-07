@@ -562,9 +562,7 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 									: false;
 
 							if ((entity2 != this.mc.getRenderViewEntity() || this.mc.gameSettings.thirdPersonView != 0
-									|| flag1)
-									&& (entity2.posY < 0.0D || entity2.posY >= 256.0D || this.theWorld
-											.isBlockLoaded(blockpos$pooledmutableblockpos.setPos(entity2)))) {
+									|| flag1)) {
 								++this.countEntitiesRendered;
 								this.renderManager.renderEntityStatic(entity2, partialTicks, false);
 								if (this.isOutlineActive(entity2, entity, camera)) {
@@ -577,6 +575,26 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 						}
 					}
 				}
+			}
+
+			// entities that moved into an unloaded chunk (e.g. flying with an elytra) are no longer in any
+			// chunk entity list, so they must be rendered separately or they turn invisible
+			for (int i4 = 0, l4 = list.size(); i4 < l4; ++i4) {
+				Entity entity4 = list.get(i4);
+				if (!entity4.addedToChunk && !entity4.isDead && entity4 != this.mc.getRenderViewEntity()
+						&& this.renderManager.shouldRender(entity4, camera, d0, d1, d2)) {
+					++this.countEntitiesRendered;
+					this.renderManager.renderEntityStatic(entity4, partialTicks, false);
+					if (this.renderManager.isRenderMultipass(entity4)) {
+						list2.add(entity4);
+					}
+				}
+			}
+			if (this.mc.getRenderViewEntity() != null && !this.mc.getRenderViewEntity().addedToChunk
+					&& this.mc.gameSettings.thirdPersonView != 0
+					&& list.contains(this.mc.getRenderViewEntity())) {
+				++this.countEntitiesRendered;
+				this.renderManager.renderEntityStatic(this.mc.getRenderViewEntity(), partialTicks, false);
 			}
 
 			if (!list2.isEmpty()) {
