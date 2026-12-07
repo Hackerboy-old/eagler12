@@ -53,7 +53,7 @@ public class GuiScreenEditProfile extends GuiScreen {
 
 	private static final ResourceLocation eaglerGui = new ResourceLocation("eagler:gui/eagler_gui.png");
 
-	protected String screenTitle = "Edit Profile";
+	protected String screenTitle = I18n.format("eaglercraft.editProfile.title");
 
 	public GuiScreenEditProfile(GuiScreen parent) {
 		this.parent = parent;
