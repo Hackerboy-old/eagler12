@@ -107,6 +107,19 @@ public class GuiWorldSelection extends GuiScreen {
 		this.worldVersTooltip = null;
 		this.selectionList.drawScreen(mouseX, mouseY, partialTicks);
 		this.drawCenteredString(this.fontRendererObj, this.title, this.width / 2, 20, 16777215);
+
+		net.lax1dude.eaglercraft.opengl.GlStateManager.pushMatrix();
+		net.lax1dude.eaglercraft.opengl.GlStateManager.scale(0.75f, 0.75f, 0.75f);
+		String joinText = I18n.format("eaglercraft.directConnect.lanWorld");
+		int joinWidth = this.mc.fontRendererObj.getStringWidth(joinText);
+		boolean joinHover = mouseX > 1 && mouseY > 1 && mouseX < (joinWidth * 3 / 4) + 7 && mouseY < 12;
+		if (joinHover) {
+			net.lax1dude.eaglercraft.Mouse.showCursor(net.lax1dude.eaglercraft.internal.EnumCursorType.HAND);
+		}
+		this.drawString(this.mc.fontRendererObj, net.minecraft.util.text.TextFormatting.UNDERLINE + joinText, 5, 5,
+				joinHover ? 0xFFEEEE22 : 0xFFCCCCCC);
+		net.lax1dude.eaglercraft.opengl.GlStateManager.popMatrix();
+
 		super.drawScreen(mouseX, mouseY, partialTicks);
 
 		if (this.worldVersTooltip != null) {
@@ -128,6 +141,18 @@ public class GuiWorldSelection extends GuiScreen {
 	protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
 		super.mouseClicked(mouseX, mouseY, mouseButton);
 		this.selectionList.mouseClicked(mouseX, mouseY, mouseButton);
+		String joinText = I18n.format("eaglercraft.directConnect.lanWorld");
+		int joinWidth = this.mc.fontRendererObj.getStringWidth(joinText);
+		if (mouseX > 2 && mouseY > 2 && mouseX < (joinWidth * 3 / 4) + 5 && mouseY < 12) {
+			if (net.lax1dude.eaglercraft.sp.lan.LANServerController.supported()) {
+				this.mc.displayGuiScreen(net.lax1dude.eaglercraft.sp.gui.GuiScreenLANInfo
+						.showLANInfoScreen(new net.lax1dude.eaglercraft.sp.gui.GuiScreenLANConnect(this)));
+			} else {
+				this.mc.displayGuiScreen(new net.lax1dude.eaglercraft.sp.gui.GuiScreenLANNotSupported(this));
+			}
+			this.mc.getSoundHandler().playSound(net.minecraft.client.audio.PositionedSoundRecord
+					.getMasterRecord(net.minecraft.init.SoundEvents.UI_BUTTON_CLICK, 1.0F));
+		}
 	}
 
 	/**

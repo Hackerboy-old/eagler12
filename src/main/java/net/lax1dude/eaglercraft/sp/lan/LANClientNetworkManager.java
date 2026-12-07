@@ -12,6 +12,7 @@ import net.lax1dude.eaglercraft.EaglerZLIB;
 import net.lax1dude.eaglercraft.internal.EnumEaglerConnectionState;
 import net.lax1dude.eaglercraft.internal.PlatformWebRTC;
 import net.lax1dude.eaglercraft.sp.relay.RelayManager;
+import net.lax1dude.eaglercraft.sp.relay.RelayServer;
 import net.lax1dude.eaglercraft.sp.relay.RelaySocket;
 import net.lax1dude.eaglercraft.sp.relay.pkt.RelayPacket;
 import net.minecraft.network.EnumConnectionState;
@@ -54,6 +55,10 @@ public class LANClientNetworkManager extends NetworkManager {
 	public static LANClientNetworkManager connectToWorld(String code) {
 		return connectToWorld(code, RelayManager.relayManager.getWorkingRelay((relay) -> {
 		}, 0x02, code));
+	}
+
+	public static LANClientNetworkManager connectToWorld(String code, RelayServer relay) {
+		return connectToWorld(code, RelayManager.relayManager.connectHandshake(relay, 0x02, code));
 	}
 
 	private static LANClientNetworkManager connectToWorld(String code, RelaySocket socket) {

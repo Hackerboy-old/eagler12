@@ -209,6 +209,8 @@ public class GameSettings {
 	public float screenRecordGameVolume = ScreenRecordingController.DEFAULT_GAME_VOLUME;
 	public float screenRecordMicVolume = ScreenRecordingController.DEFAULT_MIC_VOLUME;
 	public int voiceListenRadius = 16;
+	public int relayTimeout = 6;
+	public boolean hideJoinCode = false;
 	public float voiceListenVolume = 0.5F;
 	public float voiceSpeakVolume = 0.5F;
 
@@ -1051,6 +1053,12 @@ public class GameSettings {
 					if ("screenRecordMicVolume".equals(s1)) {
 						this.screenRecordMicVolume = MathHelper.clamp(this.parseFloat(s2), 0.0F, 1.0F);
 					}
+					if ("relayTimeout".equals(s1)) {
+						this.relayTimeout = MathHelper.clamp(Integer.parseInt(s2), 1, 15);
+					}
+					if ("hideJoinCode".equals(s1)) {
+						this.hideJoinCode = "true".equals(s2);
+					}
 					if ("voiceListenRadius".equals(s1)) {
 						this.voiceListenRadius = MathHelper.clamp(Integer.parseInt(s2), 5, 22);
 					}
@@ -1220,6 +1228,8 @@ public class GameSettings {
 			printwriter.println("particleCulling:" + this.particleCulling);
 			printwriter.println("videoSettingsWarningDismissed:" + this.videoSettingsWarningDismissed);
 			printwriter.println("voiceListenRadius:" + this.voiceListenRadius);
+			printwriter.println("relayTimeout:" + this.relayTimeout);
+			printwriter.println("hideJoinCode:" + this.hideJoinCode);
 			printwriter.println("voiceListenVolume:" + this.voiceListenVolume);
 			printwriter.println("voiceSpeakVolume:" + this.voiceSpeakVolume);
 			if (this.screenRecordCodec != null) {

@@ -71,7 +71,7 @@ public class GuiScreenShareToLan extends GuiScreen {
 			hidden = !hidden;
 			updateLabels();
 		} else if (button.id == 5) {
-			mc.displayGuiScreen(new GuiScreenRelaySettings(this));
+			mc.displayGuiScreen(new GuiScreenRelay(this));
 		} else if (button.id == 0) {
 			if (LANServerController.isLANOpen()) {
 				return;

@@ -7,8 +7,6 @@ import java.io.IOException;
 import net.lax1dude.eaglercraft.Keyboard;
 import net.lax1dude.eaglercraft.cookie.ServerCookieDataStore;
 import net.lax1dude.eaglercraft.EagRuntime;
-import net.lax1dude.eaglercraft.sp.gui.GuiScreenLANConnect;
-import net.lax1dude.eaglercraft.sp.gui.GuiScreenRelaySettings;
 import net.lax1dude.eaglercraft.sp.lan.LANServerController;
 import net.minecraft.client.multiplayer.GuiConnecting;
 import net.minecraft.client.multiplayer.ServerData;
@@ -40,8 +38,22 @@ public class GuiMultiplayer extends GuiScreen {
 	
 	private static long lastRefreshCommit = 0l;
 
+	private static net.lax1dude.eaglercraft.sp.lan.LANServerList lanServerList = null;
+
+	public int ticksOpened;
+
+	private final net.lax1dude.eaglercraft.sp.gui.GuiNetworkSettingsButton relaysButton;
+
 	public GuiMultiplayer(GuiScreen parentScreen) {
 		this.parentScreen = parentScreen;
+		this.relaysButton = new net.lax1dude.eaglercraft.sp.gui.GuiNetworkSettingsButton(this);
+		if (lanServerList != null) {
+			lanServerList.forceRefresh();
+		}
+	}
+
+	static net.lax1dude.eaglercraft.sp.lan.LANServerList getLanServerList() {
+		return lanServerList;
 	}
 
 	/**
@@ -63,6 +75,10 @@ public class GuiMultiplayer extends GuiScreen {
 			this.serverListSelector = new ServerSelectionList(this, this.mc, this.width, this.height, 32,
 					this.height - 64, 36);
 			this.serverListSelector.updateOnlineServers(this.savedServerList);
+			if (lanServerList == null) {
+				lanServerList = new net.lax1dude.eaglercraft.sp.lan.LANServerList();
+			}
+			lanServerList.forceRefresh();
 		}
 
 		this.createButtons();
@@ -91,12 +107,6 @@ public class GuiMultiplayer extends GuiScreen {
 				new GuiButton(8, this.width / 2 + 4, this.height - 28, 70, 20, I18n.format("selectServer.refresh")));
 		this.buttonList
 				.add(new GuiButton(0, this.width / 2 + 4 + 76, this.height - 28, 75, 20, I18n.format("gui.cancel")));
-		if (LANServerController.supported()) {
-			this.buttonList.add(new GuiButton(9, this.width - 210, 8, 100, 20,
-					I18n.format("eaglercraft.directConnect.lanWorld")));
-			this.buttonList.add(new GuiButton(10, this.width - 106, 8, 100, 20,
-					I18n.format("eaglercraft.directConnect.lanWorldRelay")));
-		}
 		this.selectServer(this.serverListSelector.getSelected());
 	}
 
@@ -106,6 +116,10 @@ public class GuiMultiplayer extends GuiScreen {
 	public void updateScreen() {
 		super.updateScreen();
 		this.savedServerList.updateServerPing();
+		if (lanServerList.update()) {
+			this.selectServer(-1);
+		}
+		++ticksOpened;
 	}
 
 	/**
@@ -161,10 +175,6 @@ public class GuiMultiplayer extends GuiScreen {
 					lastRefreshCommit = millis;
 					this.refreshServerList();
 				}
-			} else if (button.id == 9) {
-				this.mc.displayGuiScreen(new GuiScreenLANConnect(this));
-			} else if (button.id == 10) {
-				this.mc.displayGuiScreen(new GuiScreenRelaySettings(this));
 			}
 		}
 	}
@@ -291,6 +301,7 @@ public class GuiMultiplayer extends GuiScreen {
 		this.serverListSelector.drawScreen(mouseX, mouseY, partialTicks);
 		this.drawCenteredString(this.fontRendererObj, I18n.format("multiplayer.title"), this.width / 2, 20, 16777215);
 		super.drawScreen(mouseX, mouseY, partialTicks);
+		this.relaysButton.drawScreen(mouseX, mouseY);
 
 		if (this.hoveringText != null) {
 			this.drawHoveringText(Lists.newArrayList(Splitter.on("\n").split(this.hoveringText)), mouseX, mouseY);
@@ -303,6 +314,13 @@ public class GuiMultiplayer extends GuiScreen {
 
 		if (guilistextended$iguilistentry instanceof ServerListEntryNormal) {
 			this.connectToServer(((ServerListEntryNormal) guilistextended$iguilistentry).getServerData());
+		} else if (guilistextended$iguilistentry instanceof ServerSelectionList.LanEntry) {
+			int idx = this.serverListSelector.getSelected() - this.serverListSelector.getOrigSize();
+			if (idx >= 0 && idx < lanServerList.countServers()) {
+				net.lax1dude.eaglercraft.sp.lan.LANServerList.LanServer lan = lanServerList.getServer(idx);
+				this.mc.displayGuiScreen(new net.lax1dude.eaglercraft.sp.gui.GuiScreenLANConnecting(this,
+						lan.getLanServerCode(), lan.getLanServerRelay()));
+			}
 		}
 	}
 
@@ -318,6 +336,9 @@ public class GuiMultiplayer extends GuiScreen {
 		this.btnEditServer.enabled = false;
 		this.btnDeleteServer.enabled = false;
 
+		if (guilistextended$iguilistentry instanceof ServerSelectionList.InfoEntry) {
+			guilistextended$iguilistentry = null;
+		}
 		if (guilistextended$iguilistentry != null) {
 			this.btnSelectServer.enabled = true;
 
@@ -338,6 +359,7 @@ public class GuiMultiplayer extends GuiScreen {
 	protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
 		super.mouseClicked(mouseX, mouseY, mouseButton);
 		this.serverListSelector.mouseClicked(mouseX, mouseY, mouseButton);
+		this.relaysButton.mouseClicked(mouseX, mouseY, mouseButton);
 	}
 
 	/**

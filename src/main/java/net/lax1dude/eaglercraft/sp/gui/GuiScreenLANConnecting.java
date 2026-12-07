@@ -24,9 +24,16 @@ public class GuiScreenLANConnecting extends GuiScreen {
 	private boolean started;
 	private boolean completed;
 
+	private final net.lax1dude.eaglercraft.sp.relay.RelayServer relay;
+
 	public GuiScreenLANConnecting(GuiScreen parent, String code) {
+		this(parent, code, null);
+	}
+
+	public GuiScreenLANConnecting(GuiScreen parent, String code, net.lax1dude.eaglercraft.sp.relay.RelayServer relay) {
 		this.parent = parent;
 		this.code = code;
+		this.relay = relay;
 	}
 
 	@Override
@@ -35,7 +42,8 @@ public class GuiScreenLANConnecting extends GuiScreen {
 			started = true;
 			PlatformWebRTC.startRTCLANClient();
 			mc.loadingScreen.eaglerShow(I18n.format("lanServer.pleaseWait"), code);
-			networkManager = LANClientNetworkManager.connectToWorld(code);
+			networkManager = relay != null ? LANClientNetworkManager.connectToWorld(code, relay)
+					: LANClientNetworkManager.connectToWorld(code);
 			if (networkManager == null) {
 				mc.getSession().reset();
 				mc.displayGuiScreen(new GuiDisconnected(parent, "connect.failed",

@@ -17,9 +17,8 @@ public class RelayManager {
 
 	public static final RelayManager relayManager = new RelayManager();
 	public static final int PREFERRED_PROTOCOL_VERSION = 1;
-	private static final int CONNECT_TIMEOUT_MS = 10000;
 
-	private final List<RelayEntry> relays = new ArrayList<>();
+	private final List<RelayServer> relays = new ArrayList<>();
 	private boolean loaded;
 
 	public synchronized void load() {
@@ -34,7 +33,7 @@ public class RelayManager {
 				NBTTagList list = root.getTagList("relays", 10);
 				for (int i = 0; i < list.tagCount(); ++i) {
 					NBTTagCompound entry = list.getCompoundTagAt(i);
-					relays.add(new RelayEntry(entry.getString("addr"), entry.getString("comment"),
+					relays.add(new RelayServer(entry.getString("addr"), entry.getString("comment"),
 							entry.getBoolean("primary")));
 				}
 			} catch (IOException | RuntimeException ignored) {
@@ -42,7 +41,9 @@ public class RelayManager {
 			}
 		}
 		if (relays.isEmpty()) {
-			relays.addAll(EagRuntime.getConfiguration().getRelays());
+			for (RelayEntry e : EagRuntime.getConfiguration().getRelays()) {
+				relays.add(new RelayServer(e));
+			}
 		}
 		normalizePrimary();
 	}
@@ -53,7 +54,7 @@ public class RelayManager {
 		}
 	}
 
-	public synchronized List<RelayEntry> getRelays() {
+	public synchronized List<RelayServer> getRelays() {
 		ensureLoaded();
 		return new ArrayList<>(relays);
 	}
@@ -63,23 +64,74 @@ public class RelayManager {
 		return relays.size();
 	}
 
-	public synchronized RelayEntry get(int index) {
+	public synchronized RelayServer get(int index) {
 		ensureLoaded();
 		return relays.get(index);
 	}
 
 	public synchronized void add(String address, String comment, boolean primary) {
 		ensureLoaded();
-		for (RelayEntry entry : relays) {
+		for (RelayServer entry : relays) {
 			if (entry.address.equalsIgnoreCase(address)) {
 				return;
 			}
 		}
-		relays.add(new RelayEntry(address, comment, primary));
+		relays.add(new RelayServer(address, comment, primary));
 		if (primary || relays.size() == 1) {
 			setPrimary(relays.size() - 1);
 		}
 		save();
+	}
+
+	public void addNew(String address, String comment, boolean primary) {
+		add(address, comment, primary);
+		ping();
+	}
+
+	public synchronized RelayServer getByURI(String uri) {
+		ensureLoaded();
+		for (int i = 0; i < relays.size(); ++i) {
+			if (relays.get(i).address.equals(uri)) {
+				return relays.get(i);
+			}
+		}
+		return null;
+	}
+
+	public synchronized int size() {
+		return count();
+	}
+
+	public synchronized String makeNewRelayName() {
+		ensureLoaded();
+		String name = "Relay Server #" + (relays.size() + 1);
+		boolean again = true;
+		int n = relays.size() + 1;
+		while (again) {
+			again = false;
+			for (int i = 0; i < relays.size(); ++i) {
+				if (relays.get(i).comment.equals(name)) {
+					name = "Relay Server #" + (++n);
+					again = true;
+					break;
+				}
+			}
+		}
+		return name;
+	}
+
+	public synchronized void ping() {
+		ensureLoaded();
+		for (int i = 0; i < relays.size(); ++i) {
+			relays.get(i).ping();
+		}
+	}
+
+	public synchronized void update() {
+		ensureLoaded();
+		for (int i = 0; i < relays.size(); ++i) {
+			relays.get(i).update();
+		}
 	}
 
 	public synchronized void remove(int index) {
@@ -95,14 +147,14 @@ public class RelayManager {
 		ensureLoaded();
 		for (RelayEntry configured : EagRuntime.getConfiguration().getRelays()) {
 			boolean found = false;
-			for (RelayEntry relay : relays) {
+			for (RelayServer relay : relays) {
 				if (relay.address.equalsIgnoreCase(configured.address)) {
 					found = true;
 					break;
 				}
 			}
 			if (!found) {
-				relays.add(configured);
+				relays.add(new RelayServer(configured));
 			}
 		}
 		normalizePrimary();
@@ -114,11 +166,10 @@ public class RelayManager {
 		if (index < 0 || index >= relays.size()) {
 			return;
 		}
-		RelayEntry selected = relays.remove(index);
-		relays.add(0, new RelayEntry(selected.address, selected.comment, true));
-		for (int i = 1; i < relays.size(); ++i) {
-			RelayEntry entry = relays.get(i);
-			relays.set(i, new RelayEntry(entry.address, entry.comment, false));
+		RelayServer selected = relays.remove(index);
+		relays.add(0, selected);
+		for (int i = 0; i < relays.size(); ++i) {
+			relays.get(i).setPrimary(i == 0);
 		}
 		save();
 	}
@@ -126,14 +177,13 @@ public class RelayManager {
 	private void normalizePrimary() {
 		boolean found = false;
 		for (int i = 0; i < relays.size(); ++i) {
-			RelayEntry entry = relays.get(i);
-			boolean primary = entry.primary && !found;
+			RelayServer entry = relays.get(i);
+			boolean primary = entry.isPrimary() && !found;
 			found |= primary;
-			relays.set(i, new RelayEntry(entry.address, entry.comment, primary));
+			entry.setPrimary(primary);
 		}
 		if (!found && !relays.isEmpty()) {
-			RelayEntry first = relays.get(0);
-			relays.set(0, new RelayEntry(first.address, first.comment, true));
+			relays.get(0).setPrimary(true);
 		}
 	}
 
@@ -145,11 +195,11 @@ public class RelayManager {
 		}
 		try {
 			NBTTagList list = new NBTTagList();
-			for (RelayEntry entry : relays) {
+			for (RelayServer entry : relays) {
 				NBTTagCompound tag = new NBTTagCompound();
 				tag.setString("addr", entry.address);
 				tag.setString("comment", entry.comment);
-				tag.setBoolean("primary", entry.primary);
+				tag.setBoolean("primary", entry.isPrimary());
 				list.appendTag(tag);
 			}
 			NBTTagCompound root = new NBTTagCompound();
@@ -162,16 +212,17 @@ public class RelayManager {
 		}
 	}
 
-	public RelaySocket connectHandshake(RelayEntry relay, int role, String code) {
+	public RelaySocket connectHandshake(RelayServer relay, int role, String code) {
+		int timeout = net.minecraft.client.Minecraft.getMinecraft().gameSettings.relayTimeout * 1000;
 		RelaySocket socket = new RelaySocket(relay.address);
-		if (!socket.waitUntilOpen(CONNECT_TIMEOUT_MS)) {
+		if (!socket.waitUntilOpen(timeout)) {
 			socket.close();
 			return null;
 		}
 		socket.writePacket(new RelayPacket.Handshake(role, PREFERRED_PROTOCOL_VERSION, code));
 		long start = EagRuntime.steadyTimeMillis();
 		while (!socket.isClosed() && !socket.isFailed()
-				&& EagRuntime.steadyTimeMillis() - start < CONNECT_TIMEOUT_MS) {
+				&& EagRuntime.steadyTimeMillis() - start < timeout) {
 			socket.update();
 			RelayPacket packet = socket.readPacket();
 			if (packet instanceof RelayPacket.Handshake) {
@@ -200,13 +251,13 @@ public class RelayManager {
 		}
 		int primary = 0;
 		for (int i = 0; i < relays.size(); ++i) {
-			if (relays.get(i).primary) {
+			if (relays.get(i).isPrimary()) {
 				primary = i;
 				break;
 			}
 		}
 		for (int offset = 0; offset < relays.size(); ++offset) {
-			RelayEntry relay = relays.get((primary + offset) % relays.size());
+			RelayServer relay = relays.get((primary + offset) % relays.size());
 			progress.accept(relay.address);
 			RelaySocket socket = connectHandshake(relay, role, code);
 			if (socket != null) {

@@ -1,8 +1,22 @@
+/*
+ * Copyright (c) 2022-2024 lax1dude, ayunami2000. All Rights Reserved.
+ * 
+ * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+ * ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+ * WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE DISCLAIMED.
+ * IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT,
+ * INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT
+ * NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR
+ * PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+ * WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE)
+ * ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+ * POSSIBILITY OF SUCH DAMAGE.
+ * 
+ */
+
 package net.lax1dude.eaglercraft.sp.gui;
 
-import java.io.IOException;
-
-import net.lax1dude.eaglercraft.sp.lan.LANServerController;
+import net.lax1dude.eaglercraft.Keyboard;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.GuiTextField;
@@ -11,64 +25,70 @@ import net.minecraft.client.resources.I18n;
 public class GuiScreenLANConnect extends GuiScreen {
 
 	private final GuiScreen parent;
-	private GuiTextField code;
+	private GuiTextField codeTextField;
+	private final GuiNetworkSettingsButton relaysButton;
+
+	private static String lastCode = "";
 
 	public GuiScreenLANConnect(GuiScreen parent) {
 		this.parent = parent;
+		this.relaysButton = new GuiNetworkSettingsButton(this);
 	}
 
-	@Override
 	public void initGui() {
-		buttonList.clear();
-		buttonList.add(new GuiButton(0, width / 2 - 100, height / 2 + 42, 98, 20,
-				I18n.format("eaglercraft.directConnect.lanWorldJoin")));
-		buttonList.add(new GuiButton(1, width / 2 + 2, height / 2 + 42, 98, 20,
-				I18n.format("gui.cancel")));
-		buttonList.add(new GuiButton(2, width / 2 - 100, height / 2 + 68, 200, 20,
-				I18n.format("eaglercraft.directConnect.lanWorldRelay")));
-		code = new GuiTextField(0, fontRendererObj, width / 2 - 100, height / 2 + 12, 200, 20);
-		code.setMaxStringLength(255);
-		code.setFocused(true);
+		Keyboard.enableRepeatEvents(true);
+		this.buttonList.clear();
+		this.buttonList.add(new GuiButton(0, this.width / 2 - 100, this.height / 4 + 96 + 12, I18n.format("directConnect.lanWorldJoin")));
+		this.buttonList.add(new GuiButton(1, this.width / 2 - 100, this.height / 4 + 120 + 12, I18n.format("gui.cancel")));
+		this.codeTextField = new GuiTextField(2, this.fontRendererObj, this.width / 2 - 100, this.height / 4 + 27, 200, 20);
+		this.codeTextField.setMaxStringLength(48);
+		this.codeTextField.setFocused(true);
+		this.codeTextField.setText(lastCode);
+		this.buttonList.get(0).enabled = this.codeTextField.getText().trim().length() > 0;
 	}
 
-	@Override
-	protected void actionPerformed(GuiButton button) throws IOException {
-		if (button.id == 1) {
-			mc.displayGuiScreen(parent);
-		} else if (button.id == 2) {
-			mc.displayGuiScreen(new GuiScreenRelaySettings(this));
-		} else if (button.id == 0 && !code.getText().trim().isEmpty()) {
-			mc.displayGuiScreen(new GuiScreenLANConnecting(parent, code.getText().trim()));
+	public void onGuiClosed() {
+		Keyboard.enableRepeatEvents(false);
+		lastCode = this.codeTextField.getText().trim();
+	}
+
+	protected void keyTyped(char par1, int par2) {
+		if (this.codeTextField.textboxKeyTyped(par1, par2)) {
+			((GuiButton) this.buttonList.get(0)).enabled = this.codeTextField.getText().trim().length() > 0;
+		} else if (par2 == 28) {
+			this.actionPerformed(this.buttonList.get(0));
 		}
 	}
 
-	@Override
-	protected void keyTyped(char typedChar, int keyCode) throws IOException {
-		if (code.textboxKeyTyped(typedChar, keyCode)) {
-			return;
-		}
-		super.keyTyped(typedChar, keyCode);
-	}
-
-	@Override
-	protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException {
-		super.mouseClicked(mouseX, mouseY, mouseButton);
-		code.mouseClicked(mouseX, mouseY, mouseButton);
-	}
-
-	@Override
 	public void updateScreen() {
-		code.updateCursorCounter();
+		this.codeTextField.updateCursorCounter();
 	}
 
-	@Override
-	public void drawScreen(int mouseX, int mouseY, float partialTicks) {
-		drawDefaultBackground();
-		drawCenteredString(fontRendererObj, I18n.format("eaglercraft.directConnect.lanWorld"), width / 2,
-				height / 2 - 30, 0xFFFFFF);
-		drawCenteredString(fontRendererObj, I18n.format("eaglercraft.directConnect.lanWorldCode"), width / 2,
-				height / 2 - 6, 0xFFFFFF);
-		code.drawTextBox();
-		super.drawScreen(mouseX, mouseY, partialTicks);
+	protected void mouseClicked(int par1, int par2, int par3) throws java.io.IOException {
+		super.mouseClicked(par1, par2, par3);
+		this.codeTextField.mouseClicked(par1, par2, par3);
+		this.relaysButton.mouseClicked(par1, par2, par3);
 	}
+
+	public void drawScreen(int xx, int yy, float pt) {
+		this.drawDefaultBackground();
+		this.drawCenteredString(this.fontRendererObj, I18n.format("selectServer.direct"), this.width / 2, this.height / 4 - 60 + 20, 16777215);
+		this.drawString(this.fontRendererObj, I18n.format("directConnect.lanWorldCode"), this.width / 2 - 100, this.height / 4 + 12, 10526880);
+		this.drawCenteredString(this.fontRendererObj, I18n.format("directConnect.networkSettingsNote"), this.width / 2, this.height / 4 + 63, 10526880);
+		this.drawCenteredString(this.fontRendererObj, I18n.format("directConnect.ipGrabNote"), this.width / 2, this.height / 4 + 77, 10526880);
+		this.codeTextField.drawTextBox();
+		super.drawScreen(xx, yy, pt);
+		this.relaysButton.drawScreen(xx, yy);
+	}
+
+	protected void actionPerformed(GuiButton par1GuiButton) {
+		if(par1GuiButton.id == 1) {
+			mc.displayGuiScreen(parent);
+		}else if(par1GuiButton.id == 0) {
+			mc.displayGuiScreen(new GuiScreenLANConnecting(parent, this.codeTextField.getText().trim()));
+		}
+	}
+
+
+
 }

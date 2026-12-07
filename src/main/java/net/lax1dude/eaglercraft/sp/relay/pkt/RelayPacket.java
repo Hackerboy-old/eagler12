@@ -178,7 +178,69 @@ public abstract class RelayPacket {
 		}
 	}
 
+	public static final class Pong extends RelayPacket {
+		public int protocolVersion;
+		public String comment = "";
+		public String brand = "";
+
+		@Override
+		protected void read(DataInputStream in) throws IOException {
+			protocolVersion = readUnsignedByte(in);
+			comment = readString8(in);
+			brand = readString8(in);
+		}
+
+		@Override
+		protected void write(DataOutputStream out) throws IOException {
+			out.writeByte(protocolVersion);
+			writeString8(out, comment);
+			writeString8(out, brand);
+		}
+	}
+
+	public static final class LocalWorlds extends RelayPacket {
+		public final List<String[]> worlds = new ArrayList<>();
+
+		@Override
+		protected void read(DataInputStream in) throws IOException {
+			worlds.clear();
+			int count = readUnsignedByte(in);
+			for (int i = 0; i < count; ++i) {
+				String name = readString8(in);
+				String code = readString8(in);
+				worlds.add(new String[] { name, code });
+			}
+		}
+
+		@Override
+		protected void write(DataOutputStream out) throws IOException {
+			int count = Math.min(worlds.size(), 255);
+			out.writeByte(count);
+			for (int i = 0; i < count; ++i) {
+				writeString8(out, worlds.get(i)[0]);
+				writeString8(out, worlds.get(i)[1]);
+			}
+		}
+	}
+
+	/** Certificate updates etc. from the relay; the payload is ignored. */
+	public static final class SpecialUpdate extends RelayPacket {
+		@Override
+		protected void read(DataInputStream in) throws IOException {
+			in.readUnsignedByte();
+			readBytes16(in);
+		}
+
+		@Override
+		protected void write(DataOutputStream out) throws IOException {
+			throw new IOException("Not supported");
+		}
+	}
+
 	private static final int HANDSHAKE = 0x00;
+	private static final int LOCAL_WORLDS = 0x07;
+	private static final int PONG = 0x69;
+	private static final int SPECIAL_UPDATE = 0x70;
 	private static final int ICE_SERVERS = 0x01;
 	private static final int NEW_CLIENT = 0x02;
 	private static final int ICE_CANDIDATE = 0x03;
@@ -215,6 +277,15 @@ public abstract class RelayPacket {
 		case ERROR:
 			packet = new Error();
 			break;
+		case LOCAL_WORLDS:
+			packet = new LocalWorlds();
+			break;
+		case PONG:
+			packet = new Pong();
+			break;
+		case SPECIAL_UPDATE:
+			packet = new SpecialUpdate();
+			break;
 		default:
 			throw new IOException("Unknown relay packet ID: " + id);
 		}
@@ -246,6 +317,10 @@ public abstract class RelayPacket {
 			id = packetId == CLIENT_FAILURE ? CLIENT_FAILURE : CLIENT_SUCCESS;
 		} else if (this instanceof Error) {
 			id = ERROR;
+		} else if (this instanceof LocalWorlds) {
+			id = LOCAL_WORLDS;
+		} else if (this instanceof Pong) {
+			id = PONG;
 		} else {
 			throw new IOException("Unsupported relay packet class: " + getClass().getName());
 		}
