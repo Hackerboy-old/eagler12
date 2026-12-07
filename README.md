@@ -1,12 +1,12 @@
 # Eaglercraft 1.12.2 UPDATED
-Added Eagler TeaVM r3 Support
-Fixed Lan Worlds N stuff
-A Lot of bug fixes that were fixed in u4 but not in u2
-Added A Lot of Performance
-If your browser is updated it makes Chunk Loading Faster
-Fixed Chunk Issue where the chunk does not load
-Added Stuff from 1.8.8
-Now Supports Eagler V5 Protocol For server support
+- Added Eagler TeaVM r3 Support
+- Fixed Lan Worlds N stuff
+- A Lot of bug fixes that were fixed in u4 but not in u2
+- Added A Lot of Performance
+- If your browser is updated it makes Chunk Loading Faster
+- Fixed Chunk Issue where the chunk does not load
+- Added Stuff from 1.8.8
+- Now Supports Eagler V5 Protocol For server support
 # Eaglercraft 1.12
 (README ripped from 1.8)
 
