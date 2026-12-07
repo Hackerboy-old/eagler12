@@ -179,10 +179,10 @@ public class TeaVMClientConfigAdapter implements IClientConfigAdapter {
 		}
 		
 		if (relays.size() <= 0) {
-			int choice = ThreadLocalRandom.current().nextInt(3);
-			relays.add(new RelayEntry("wss://relay.deev.is/", "lax1dude relay #1", choice == 0));
-			relays.add(new RelayEntry("wss://relay.lax1dude.net/", "lax1dude relay #2", choice == 1));
-			relays.add(new RelayEntry("wss://relay.shhnowisnottheti.me/", "ayunami relay #1", choice == 2));
+			relays.add(new RelayEntry("wss://relay.webmc.fun/", "EaglerRelayJS v0.1.1", true));
+			relays.add(new RelayEntry("wss://relay.deev.is/", "lax1dude relay #1", false));
+			relays.add(new RelayEntry("wss://relay.lax1dude.net/", "lax1dude relay #2", false));
+			relays.add(new RelayEntry("wss://relay.shhnowisnottheti.me/", "ayunami relay #1", false));
 		}
 	}
 
@@ -264,10 +264,10 @@ public class TeaVMClientConfigAdapter implements IClientConfigAdapter {
 		}
 
 		if (relays.size() <= 0) {
-			int choice = ThreadLocalRandom.current().nextInt(3);
-			relays.add(new RelayEntry("wss://relay.deev.is/", "lax1dude relay #1", choice == 0));
-			relays.add(new RelayEntry("wss://relay.lax1dude.net/", "lax1dude relay #2", choice == 1));
-			relays.add(new RelayEntry("wss://relay.shhnowisnottheti.me/", "ayunami relay #1", choice == 2));
+			relays.add(new RelayEntry("wss://relay.webmc.fun/", "EaglerRelayJS v0.1.1", true));
+			relays.add(new RelayEntry("wss://relay.deev.is/", "lax1dude relay #1", false));
+			relays.add(new RelayEntry("wss://relay.lax1dude.net/", "lax1dude relay #2", false));
+			relays.add(new RelayEntry("wss://relay.shhnowisnottheti.me/", "ayunami relay #1", false));
 		}
 	}
 

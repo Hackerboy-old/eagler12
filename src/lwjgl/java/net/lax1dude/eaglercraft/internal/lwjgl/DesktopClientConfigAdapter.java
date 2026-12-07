@@ -71,10 +71,10 @@ public class DesktopClientConfigAdapter implements IClientConfigAdapter {
 	@Override
 	public List<RelayEntry> getRelays() {
 		if (relays.isEmpty()) {
-			int relayId = (new EaglercraftRandom()).nextInt(3);
-			relays.add(new RelayEntry("wss://relay.deev.is/", "lax1dude relay #1", relayId == 0));
-			relays.add(new RelayEntry("wss://relay.lax1dude.net/", "lax1dude relay #2", relayId == 1));
-			relays.add(new RelayEntry("wss://relay.shhnowisnottheti.me/", "ayunami relay #1", relayId == 2));
+			relays.add(new RelayEntry("wss://relay.webmc.fun/", "EaglerRelayJS v0.1.1", true));
+			relays.add(new RelayEntry("wss://relay.deev.is/", "lax1dude relay #1", false));
+			relays.add(new RelayEntry("wss://relay.lax1dude.net/", "lax1dude relay #2", false));
+			relays.add(new RelayEntry("wss://relay.shhnowisnottheti.me/", "ayunami relay #1", false));
 		}
 		return relays;
 	}
