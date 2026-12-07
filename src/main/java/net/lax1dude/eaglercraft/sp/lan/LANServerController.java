@@ -30,6 +30,7 @@ public final class LANServerController {
 		if (!supported()) {
 			return null;
 		}
+		PlatformWebRTC.startRTCLANServer();
 		String relayCode = worldName + (hidden ? ";1" : ";0");
 		RelaySocket socket = RelayManager.relayManager.getWorkingRelay(progress, 0x01, relayCode);
 		if (socket == null) {

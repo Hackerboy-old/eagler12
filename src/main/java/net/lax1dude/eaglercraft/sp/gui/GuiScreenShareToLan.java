@@ -73,8 +73,11 @@ public class GuiScreenShareToLan extends GuiScreen {
 		} else if (button.id == 5) {
 			mc.displayGuiScreen(new GuiScreenRelaySettings(this));
 		} else if (button.id == 0) {
+			if (LANServerController.isLANOpen()) {
+				return;
+			}
 			if (!LANServerController.supported() || !SingleplayerServerController.isWorldReady()) {
-				mc.displayGuiScreen(new GuiScreenLANConnect(parent));
+				mc.displayGuiScreen(new GuiScreenNoRelays(this, "eaglercraft.noRelay.titleFail"));
 				return;
 			}
 			String name = worldName.getText().trim();
@@ -90,7 +93,9 @@ public class GuiScreenShareToLan extends GuiScreen {
 					relay -> mc.loadingScreen.displayLoadingString("Connecting: " + relay),
 					name, hidden);
 			if (code == null) {
-				mc.displayGuiScreen(new GuiScreenLANConnect(parent));
+				mc.displayGuiScreen(new GuiScreenNoRelays(this,
+						RelayManager.relayManager.count() == 0 ? "eaglercraft.noRelay.title"
+								: "eaglercraft.noRelay.titleFail"));
 				return;
 			}
 			SingleplayerServerController.configureLAN(gameType.getID(), cheats,

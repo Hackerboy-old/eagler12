@@ -65,6 +65,7 @@ public class GuiScreenRelaySettings extends GuiScreen {
 			break;
 		case 2:
 			RelayManager.relayManager.setPrimary(selected);
+			selected = 0;
 			break;
 		case 3:
 			RelayManager.relayManager.remove(selected);

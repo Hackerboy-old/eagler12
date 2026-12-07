@@ -63,6 +63,10 @@ public class GuiIngameMenu extends GuiScreen {
 					this.height / 4 + 96 + -16, 98, 20, I18n.format("menu.shareToLan"),
 					PauseMenuCustomizeState.icon_discord_L, PauseMenuCustomizeState.icon_discord_L_aspect,
 					PauseMenuCustomizeState.icon_discord_R, PauseMenuCustomizeState.icon_discord_R_aspect));
+			if (LANServerController.isLANOpen()) {
+				lanButton.displayString = I18n.format("eaglercraft.lanServer.pauseMenu0");
+				lanButton.enabled = false;
+			}
 		}
 		
 		this.buttonList.add(new GuiButtonWithStupidIcons(5, this.width / 2 - 100, this.height / 4 + 48 + -16, 98, 20,
@@ -210,6 +214,12 @@ public class GuiIngameMenu extends GuiScreen {
 		int titleStrWidth = fontRendererObj.getStringWidth(titleStr);
 		this.drawString(this.fontRendererObj, titleStr, (this.width - titleStrWidth) / 2, 40, 16777215);
 		super.drawScreen(mouseX, mouseY, partialTicks);
+		if (LANServerController.supported() && LANServerController.isLANOpen()) {
+			this.drawString(this.fontRendererObj, I18n.format("eaglercraft.lanServer.pauseMenu1") + " "
+					+ LANServerController.getCurrentURI(), 6, 6, 0xAAAAAA);
+			this.drawString(this.fontRendererObj, I18n.format("eaglercraft.lanServer.pauseMenu2") + " "
+					+ LANServerController.getCurrentCode(), 6, 18, 0x55FF55);
+		}
 		if (PauseMenuCustomizeState.icon_title_L != null) {
 			mc.getTextureManager().bindTexture(PauseMenuCustomizeState.icon_title_L);
 			GlStateManager.pushMatrix();

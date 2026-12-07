@@ -976,6 +976,7 @@ public class PlatformWebRTC {
 	private static final ListMultimap<String, LANPeerEvent> serverLANEventBuffer = LinkedListMultimap.create();
 
 	public static void serverLANInitializeServer(String[] servers) {
+		startRTCLANServer();
 		synchronized(serverLANEventBuffer) {
 			serverLANEventBuffer.clear();
 		}
@@ -983,6 +984,9 @@ public class PlatformWebRTC {
 	}
 
 	public static void serverLANCloseServer() {
+		if (rtcLANServer == null) {
+			return;
+		}
 		rtcLANServer.signalRemoteDisconnect("");
 	}
 
