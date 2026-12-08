@@ -182,17 +182,22 @@ public class ParticleManager {
 		}
 
 		if (!this.queueEntityFX.isEmpty()) {
-			for (int i = 0; i < this.queueEntityFX.size(); i++) {
+			for (int i = 0, n = this.queueEntityFX.size(); i < n; i++) {
 				Particle particle = this.queueEntityFX.get(i);
-				int j = particle.getFXLayer();
-				int k = particle.isTransparent() ? 0 : 1;
+				List<Particle> layer = this.fxLayers[particle.getFXLayer()][particle.isTransparent() ? 0 : 1];
+				layer.add(particle);
+			}
+			this.queueEntityFX.clear();
 
-				if (this.fxLayers[j][k].size() >= 16384) {
-					this.fxLayers[j][k].remove(0);
+			// enforce the particle cap once per tick, dropping the oldest particles
+			for (int j = 0; j < this.fxLayers.length; ++j) {
+				for (int k = 0; k < 2; ++k) {
+					List<Particle> layer = this.fxLayers[j][k];
+					int excess = layer.size() - 16384;
+					if (excess > 0) {
+						layer.subList(0, excess).clear();
+					}
 				}
-
-				this.fxLayers[j][k].add(particle);
-				this.queueEntityFX.remove(particle);
 			}
 		}
 	}
@@ -203,16 +208,25 @@ public class ParticleManager {
 		}
 	}
 
-	private void tickParticleList(List<Particle> p_187240_1_) {
-		if (!p_187240_1_.isEmpty()) {
-			for (int i = 0; i < p_187240_1_.size(); i++) {
-				Particle particle = p_187240_1_.get(i);
-				this.tickParticle(particle);
-
-				if (!particle.isAlive()) {
-					p_187240_1_.remove(particle);
+	private void tickParticleList(List<Particle> list) {
+		int size = list.size();
+		if (size == 0) {
+			return;
+		}
+		// single pass: tick every particle exactly once and compact the survivors in place
+		int write = 0;
+		for (int read = 0; read < size; read++) {
+			Particle particle = list.get(read);
+			this.tickParticle(particle);
+			if (particle.isAlive()) {
+				if (write != read) {
+					list.set(write, particle);
 				}
+				write++;
 			}
+		}
+		if (write < size) {
+			list.subList(write, size).clear();
 		}
 	}
 
