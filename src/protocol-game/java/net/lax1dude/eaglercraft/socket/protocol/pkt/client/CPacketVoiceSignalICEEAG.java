@@ -1,14 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.pkt.client;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -23,6 +13,17 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.pkt.client;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
+
 public class CPacketVoiceSignalICEEAG implements GameMessagePacket {
 
 	public long uuidMost;
@@ -49,7 +50,7 @@ public class CPacketVoiceSignalICEEAG implements GameMessagePacket {
 		uuidMost = buffer.readLong();
 		uuidLeast = buffer.readLong();
 		int iceLen = buffer.readVarInt();
-		if(iceLen > 32750) {
+		if (iceLen > 32750) {
 			throw new IOException("Voice signal packet ICE too long!");
 		}
 		ice = new byte[iceLen];
@@ -58,7 +59,7 @@ public class CPacketVoiceSignalICEEAG implements GameMessagePacket {
 
 	@Override
 	public void writePacket(GamePacketOutputBuffer buffer) throws IOException {
-		if(ice.length > 32750) {
+		if (ice.length > 32750) {
 			throw new IOException("Voice signal packet ICE too long!");
 		}
 		buffer.writeLong(uuidMost);

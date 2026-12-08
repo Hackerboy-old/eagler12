@@ -1,14 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
-
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -23,6 +13,17 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
+
 public class SPacketWebViewMessageV4EAG implements GameMessagePacket {
 
 	public static final int TYPE_STRING = 0;
@@ -52,7 +53,7 @@ public class SPacketWebViewMessageV4EAG implements GameMessagePacket {
 	@Override
 	public void readPacket(GamePacketInputBuffer buffer) throws IOException {
 		type = buffer.readUnsignedByte();
-		data = buffer.readByteArrayMC();
+		data = buffer.readByteArrayMC(32750);
 	}
 
 	@Override

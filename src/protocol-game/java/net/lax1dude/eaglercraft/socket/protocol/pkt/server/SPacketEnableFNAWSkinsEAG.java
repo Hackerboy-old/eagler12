@@ -1,13 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
-
-import java.io.IOException;
-
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -22,6 +13,16 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
+
+import java.io.IOException;
+
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
+
 public class SPacketEnableFNAWSkinsEAG implements GameMessagePacket {
 
 	public boolean enableSkins;
@@ -44,7 +45,12 @@ public class SPacketEnableFNAWSkinsEAG implements GameMessagePacket {
 
 	@Override
 	public void writePacket(GamePacketOutputBuffer buffer) throws IOException {
-		buffer.writeByte((enableSkins ? 1 : 0) | (force ? 2 : 0));
+		int i = 0;
+		if (enableSkins)
+			i |= 1;
+		if (force)
+			i |= 2;
+		buffer.writeByte(i);
 	}
 
 	@Override

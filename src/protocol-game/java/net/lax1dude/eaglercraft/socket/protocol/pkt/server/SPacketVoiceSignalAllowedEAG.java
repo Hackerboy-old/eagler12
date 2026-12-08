@@ -1,13 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
-
-import java.io.IOException;
-
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -22,6 +13,16 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
+
+import java.io.IOException;
+
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
+
 public class SPacketVoiceSignalAllowedEAG implements GameMessagePacket {
 
 	public boolean allowed;
@@ -38,29 +39,29 @@ public class SPacketVoiceSignalAllowedEAG implements GameMessagePacket {
 	@Override
 	public void readPacket(GamePacketInputBuffer buffer) throws IOException {
 		allowed = buffer.readBoolean();
-		if(allowed) {
+		if (allowed) {
 			int numIce = buffer.readVarInt();
-			if(numIce > 64) {
+			if (numIce > 64) {
 				throw new IOException("Too many STUN/TURN servers recieved! (" + numIce + ", max is 64!)");
 			}
 			iceServers = new String[numIce];
-			for(int i = 0; i < iceServers.length; ++i) {
+			for (int i = 0; i < iceServers.length; ++i) {
 				iceServers[i] = buffer.readStringMC(1024);
 			}
-		}else {
+		} else {
 			iceServers = null;
 		}
 	}
 
 	@Override
 	public void writePacket(GamePacketOutputBuffer buffer) throws IOException {
-		if(allowed && iceServers.length > 64) {
+		if (allowed && iceServers.length > 64) {
 			throw new IOException("Too many STUN/TURN servers to send! (" + iceServers.length + ", max is 64!)");
 		}
 		buffer.writeBoolean(allowed);
-		if(allowed) {
+		if (allowed) {
 			buffer.writeVarInt(iceServers.length);
-			for(int i = 0; i < iceServers.length; ++i) {
+			for (int i = 0; i < iceServers.length; ++i) {
 				buffer.writeStringMC(iceServers[i]);
 			}
 		}

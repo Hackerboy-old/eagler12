@@ -1,13 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.pkt.client;
-
-import java.io.IOException;
-
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -22,6 +13,16 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.pkt.client;
+
+import java.io.IOException;
+
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
+
 public class CPacketVoiceSignalDisconnectV3EAG implements GameMessagePacket {
 
 	public boolean isPeerType;
@@ -39,18 +40,18 @@ public class CPacketVoiceSignalDisconnectV3EAG implements GameMessagePacket {
 
 	@Override
 	public void readPacket(GamePacketInputBuffer buffer) throws IOException {
-		if(buffer.available() > 0) {
+		if (buffer.available() > 0) {
 			isPeerType = true;
 			uuidMost = buffer.readLong();
 			uuidLeast = buffer.readLong();
-		}else {
+		} else {
 			isPeerType = false;
 		}
 	}
 
 	@Override
 	public void writePacket(GamePacketOutputBuffer buffer) throws IOException {
-		if(isPeerType) {
+		if (isPeerType) {
 			buffer.writeLong(uuidMost);
 			buffer.writeLong(uuidLeast);
 		}

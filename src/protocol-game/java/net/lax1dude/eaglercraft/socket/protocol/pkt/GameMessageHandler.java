@@ -1,9 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.pkt;
-
-import net.lax1dude.eaglercraft.socket.protocol.pkt.client.*;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.server.*;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -18,6 +13,12 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.server.*;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.pkt;
+
+import net.lax1dude.eaglercraft.socket.protocol.pkt.client.*;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.server.*;
+
 public interface GameMessageHandler {
 
 	default void handleClient(CPacketGetOtherCapeEAG packet) {
@@ -77,6 +78,22 @@ public interface GameMessageHandler {
 	}
 
 	default void handleClient(CPacketWebViewMessageEnV4EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleClient(CPacketGetOtherSkinV5EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleClient(CPacketGetSkinByURLV5EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleClient(CPacketGetOtherCapeV5EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleClient(CPacketGetOtherTexturesV5EAG packet) {
 		throw new WrongPacketException();
 	}
 
@@ -201,6 +218,38 @@ public interface GameMessageHandler {
 	}
 
 	default void handleServer(SPacketNotifBadgeHideV4EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleServer(SPacketOtherSkinPresetV5EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleServer(SPacketOtherSkinCustomV5EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleServer(SPacketOtherCapePresetV5EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleServer(SPacketOtherCapeCustomV5EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleServer(SPacketOtherTexturesV5EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleServer(SPacketClientStateFlagV5EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleServer(SPacketDisplayWebViewURLV5EAG packet) {
+		throw new WrongPacketException();
+	}
+
+	default void handleServer(SPacketDisplayWebViewBlobV5EAG packet) {
 		throw new WrongPacketException();
 	}
 

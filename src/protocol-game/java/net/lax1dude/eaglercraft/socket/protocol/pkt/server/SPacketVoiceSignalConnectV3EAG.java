@@ -1,13 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
-
-import java.io.IOException;
-
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -22,6 +13,16 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
+
+import java.io.IOException;
+
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
+
 public class SPacketVoiceSignalConnectV3EAG implements GameMessagePacket {
 
 	public long uuidMost;
@@ -43,10 +44,10 @@ public class SPacketVoiceSignalConnectV3EAG implements GameMessagePacket {
 	public void readPacket(GamePacketInputBuffer buffer) throws IOException {
 		uuidMost = buffer.readLong();
 		uuidLeast = buffer.readLong();
-		if(buffer.available() > 0) {
+		if (buffer.available() > 0) {
 			isAnnounceType = false;
 			offer = buffer.readBoolean();
-		}else {
+		} else {
 			isAnnounceType = true;
 		}
 	}
@@ -55,7 +56,7 @@ public class SPacketVoiceSignalConnectV3EAG implements GameMessagePacket {
 	public void writePacket(GamePacketOutputBuffer buffer) throws IOException {
 		buffer.writeLong(uuidMost);
 		buffer.writeLong(uuidLeast);
-		if(!isAnnounceType) {
+		if (!isAnnounceType) {
 			buffer.writeBoolean(offer);
 		}
 	}

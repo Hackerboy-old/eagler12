@@ -1,13 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.util;
-
-import java.io.DataOutputStream;
-import java.io.IOException;
-import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
-
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -22,6 +13,16 @@ import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.util;
+
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
+
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
+
 public class SimpleOutputBufferImpl extends DataOutputStream implements GamePacketOutputBuffer {
 
 	public SimpleOutputBufferImpl(OutputStream out) {
@@ -64,14 +65,14 @@ public class SimpleOutputBufferImpl extends DataOutputStream implements GamePack
 	@Override
 	public void writeStringEaglerASCII8(String str) throws IOException {
 		int len = str.length();
-		if(len > 255) {
+		if (len > 255) {
 			throw new IOException("String is longer than 255 chars! (" + len + ")");
 		}
 		out.write(len);
-		for(int i = 0, j; i < len; ++i) {
-			j = (int)str.charAt(i);
-			if(j > 255) {
-				j = (int)'?';
+		for (int i = 0, j; i < len; ++i) {
+			j = (int) str.charAt(i);
+			if (j > 255) {
+				j = (int) '?';
 			}
 			out.write(j);
 		}
@@ -80,14 +81,14 @@ public class SimpleOutputBufferImpl extends DataOutputStream implements GamePack
 	@Override
 	public void writeStringEaglerASCII16(String str) throws IOException {
 		int len = str.length();
-		if(len > 65535) {
+		if (len > 65535) {
 			throw new IOException("String is longer than 65535 chars! (" + len + ")");
 		}
 		writeShort(len);
-		for(int i = 0, j; i < len; ++i) {
-			j = (int)str.charAt(i);
-			if(j > 255) {
-				j = (int)'?';
+		for (int i = 0, j; i < len; ++i) {
+			j = (int) str.charAt(i);
+			if (j > 255) {
+				j = (int) '?';
 			}
 			out.write(j);
 		}

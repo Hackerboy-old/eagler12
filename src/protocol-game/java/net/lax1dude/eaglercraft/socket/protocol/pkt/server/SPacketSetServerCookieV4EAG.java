@@ -1,13 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
-
-import java.io.IOException;
-
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -22,6 +13,16 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
+
+import java.io.IOException;
+
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
+
 public class SPacketSetServerCookieV4EAG implements GameMessagePacket {
 
 	public boolean revokeQuerySupported;
@@ -32,8 +33,9 @@ public class SPacketSetServerCookieV4EAG implements GameMessagePacket {
 	public SPacketSetServerCookieV4EAG() {
 	}
 
-	public SPacketSetServerCookieV4EAG(byte[] data, long expires, boolean revokeQuerySupported, boolean saveCookieToDisk) {
-		if(data.length > 255) {
+	public SPacketSetServerCookieV4EAG(byte[] data, long expires, boolean revokeQuerySupported,
+			boolean saveCookieToDisk) {
+		if (data.length > 255) {
 			throw new IllegalArgumentException("Cookie is too large! (Max 255 bytes)");
 		}
 		this.data = data;
@@ -49,25 +51,30 @@ public class SPacketSetServerCookieV4EAG implements GameMessagePacket {
 		saveCookieToDisk = (b & 2) != 0;
 		expires = buffer.readVarLong();
 		int len = buffer.readUnsignedByte();
-		if(len > 0) {
+		if (len > 0) {
 			data = new byte[len];
 			buffer.readFully(data);
-		}else {
+		} else {
 			data = null;
 		}
 	}
 
 	@Override
 	public void writePacket(GamePacketOutputBuffer buffer) throws IOException {
-		if(data != null && data.length > 255) {
+		if (data != null && data.length > 255) {
 			throw new IOException("Cookie is too large! (Max 255 bytes)");
 		}
-		buffer.writeByte((revokeQuerySupported ? 1 : 0) | (saveCookieToDisk ? 2 : 0));
+		byte b = 0;
+		if (revokeQuerySupported)
+			b |= 1;
+		if (saveCookieToDisk)
+			b |= 2;
+		buffer.writeByte(b);
 		buffer.writeVarLong(expires);
-		if(data != null) {
+		if (data != null) {
 			buffer.writeByte(data.length);
 			buffer.write(data);
-		}else {
+		} else {
 			buffer.writeByte(0);
 		}
 	}

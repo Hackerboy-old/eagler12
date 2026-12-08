@@ -1,18 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Collection;
-import java.util.List;
-import java.util.RandomAccess;
-
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -27,24 +13,39 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.List;
+import java.util.RandomAccess;
+
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
+
 public class SPacketInvalidatePlayerCacheV4EAG implements GameMessagePacket {
 
 	public Collection<InvalidateRequest> players;
 
 	public static class InvalidateRequest {
-		
+
 		public final boolean invalidateSkin;
 		public final boolean invalidateCape;
 		public final long uuidMost;
 		public final long uuidLeast;
-		
+
 		public InvalidateRequest(boolean invalidateSkin, boolean invalidateCape, long uuidMost, long uuidLeast) {
 			this.invalidateSkin = invalidateSkin;
 			this.invalidateCape = invalidateCape;
 			this.uuidMost = uuidMost;
 			this.uuidLeast = uuidLeast;
 		}
-		
+
 	}
 
 	public SPacketInvalidatePlayerCacheV4EAG() {
@@ -58,41 +59,53 @@ public class SPacketInvalidatePlayerCacheV4EAG implements GameMessagePacket {
 		this.players = Arrays.asList(players);
 	}
 
-	public SPacketInvalidatePlayerCacheV4EAG(boolean invalidateSkin, boolean invalidateCape, long uuidMost, long uuidLeast) {
+	public SPacketInvalidatePlayerCacheV4EAG(boolean invalidateSkin, boolean invalidateCape, long uuidMost,
+			long uuidLeast) {
 		this.players = Arrays.asList(new InvalidateRequest(invalidateSkin, invalidateCape, uuidMost, uuidLeast));
 	}
 
 	@Override
 	public void readPacket(GamePacketInputBuffer buffer) throws IOException {
 		int cnt = buffer.readVarInt();
-		List<InvalidateRequest> userList = (List<InvalidateRequest>)(players = new ArrayList<>(cnt));
-		if(cnt > 0) {
-			for(int i = 0; i < cnt; ++i) {
+		List<InvalidateRequest> userList = (List<InvalidateRequest>) (players = new ArrayList<>(cnt));
+		if (cnt > 0) {
+			for (int i = 0; i < cnt; ++i) {
 				int flags = buffer.readUnsignedByte();
-				userList.add(new InvalidateRequest((flags & 1) != 0, (flags & 2) != 0, buffer.readLong(), buffer.readLong()));
+				userList.add(new InvalidateRequest((flags & 1) != 0, (flags & 2) != 0, buffer.readLong(),
+						buffer.readLong()));
 			}
 		}
 	}
 
 	@Override
 	public void writePacket(GamePacketOutputBuffer buffer) throws IOException {
-		if(players == null || players.size() == 0) {
+		if (players == null || players.size() == 0) {
 			buffer.write(0);
-		}else {
-			if(players instanceof RandomAccess) {
-				List<InvalidateRequest> userList = (List<InvalidateRequest>)players;
+		} else {
+			if (players instanceof RandomAccess) {
+				List<InvalidateRequest> userList = (List<InvalidateRequest>) players;
 				int cnt = userList.size();
 				buffer.writeVarInt(cnt);
-				for(int i = 0; i < cnt; ++i) {
+				for (int i = 0; i < cnt; ++i) {
 					InvalidateRequest dt = userList.get(i);
-					buffer.writeByte((dt.invalidateSkin ? 1 : 0) | (dt.invalidateCape ? 2 : 0));
+					int j = 0;
+					if (dt.invalidateSkin)
+						j |= 1;
+					if (dt.invalidateCape)
+						j |= 2;
+					buffer.writeByte(j);
 					buffer.writeLong(dt.uuidMost);
 					buffer.writeLong(dt.uuidLeast);
 				}
-			}else {
+			} else {
 				buffer.writeVarInt(players.size());
-				for(InvalidateRequest dt : players) {
-					buffer.writeByte((dt.invalidateSkin ? 1 : 0) | (dt.invalidateCape ? 2 : 0));
+				for (InvalidateRequest dt : players) {
+					int j = 0;
+					if (dt.invalidateSkin)
+						j |= 1;
+					if (dt.invalidateCape)
+						j |= 2;
+					buffer.writeByte(j);
 					buffer.writeLong(dt.uuidMost);
 					buffer.writeLong(dt.uuidLeast);
 				}

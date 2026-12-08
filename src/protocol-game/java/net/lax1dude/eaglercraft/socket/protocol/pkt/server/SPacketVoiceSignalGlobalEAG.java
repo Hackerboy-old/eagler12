@@ -1,17 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
-
-import java.io.IOException;
-import java.util.ArrayList;
-import java.util.Collection;
-import java.util.List;
-import java.util.RandomAccess;
-
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
-import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -26,6 +13,20 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol.pkt.server;
+
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collection;
+import java.util.List;
+import java.util.RandomAccess;
+
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketInputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.GamePacketOutputBuffer;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessageHandler;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.GameMessagePacket;
+
 public class SPacketVoiceSignalGlobalEAG implements GameMessagePacket {
 
 	public Collection<UserData> users;
@@ -54,13 +55,13 @@ public class SPacketVoiceSignalGlobalEAG implements GameMessagePacket {
 	@Override
 	public void readPacket(GamePacketInputBuffer buffer) throws IOException {
 		int cnt = buffer.readVarInt();
-		List<UserData> userList = (List<UserData>)(users = new ArrayList<>(cnt));
-		if(cnt > 0) {
-			for(int i = 0; i < cnt; ++i) {
+		List<UserData> userList = (List<UserData>) (users = new ArrayList<>(cnt));
+		if (cnt > 0) {
+			for (int i = 0; i < cnt; ++i) {
 				userList.add(new UserData(buffer.readLong(), buffer.readLong(), null));
 			}
-			if(buffer.available() > 0) {
-				for(int i = 0; i < cnt; ++i) {
+			if (buffer.available() > 0) {
+				for (int i = 0; i < cnt; ++i) {
 					userList.get(i).username = buffer.readStringMC(16);
 				}
 			}
@@ -69,28 +70,28 @@ public class SPacketVoiceSignalGlobalEAG implements GameMessagePacket {
 
 	@Override
 	public void writePacket(GamePacketOutputBuffer buffer) throws IOException {
-		if(users == null || users.size() == 0) {
+		if (users == null || users.size() == 0) {
 			buffer.write(0);
-		}else {
-			if(users instanceof RandomAccess) {
-				List<UserData> userList = (List<UserData>)users;
+		} else {
+			if (users instanceof RandomAccess) {
+				List<UserData> userList = (List<UserData>) users;
 				int cnt = userList.size();
 				buffer.writeVarInt(cnt);
-				for(int i = 0; i < cnt; ++i) {
+				for (int i = 0; i < cnt; ++i) {
 					UserData dt = userList.get(i);
 					buffer.writeLong(dt.uuidMost);
 					buffer.writeLong(dt.uuidLeast);
 				}
-				for(int i = 0; i < cnt; ++i) {
+				for (int i = 0; i < cnt; ++i) {
 					buffer.writeStringMC(userList.get(i).username);
 				}
-			}else {
+			} else {
 				buffer.writeVarInt(users.size());
-				for(UserData dt : users) {
+				for (UserData dt : users) {
 					buffer.writeLong(dt.uuidMost);
 					buffer.writeLong(dt.uuidLeast);
 				}
-				for(UserData dt : users) {
+				for (UserData dt : users) {
 					buffer.writeStringMC(dt.username);
 				}
 			}

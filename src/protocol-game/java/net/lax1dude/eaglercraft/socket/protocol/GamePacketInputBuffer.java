@@ -1,10 +1,4 @@
-package net.lax1dude.eaglercraft.socket.protocol;
-
-import java.io.DataInput;
-import java.io.IOException;
-import java.io.InputStream;
-
-/**
+/*
  * Copyright (c) 2024 lax1dude. All Rights Reserved.
  * 
  * THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
@@ -19,6 +13,13 @@ import java.io.InputStream;
  * POSSIBILITY OF SUCH DAMAGE.
  * 
  */
+
+package net.lax1dude.eaglercraft.socket.protocol;
+
+import java.io.DataInput;
+import java.io.IOException;
+import java.io.InputStream;
+
 public interface GamePacketInputBuffer extends DataInput {
 
 	void skipAllBytes(int n) throws IOException;
@@ -33,7 +34,7 @@ public interface GamePacketInputBuffer extends DataInput {
 
 	String readStringEaglerASCII16() throws IOException;
 
-	byte[] readByteArrayMC() throws IOException;
+	byte[] readByteArrayMC(int maxLen) throws IOException;
 
 	int available() throws IOException;
 
