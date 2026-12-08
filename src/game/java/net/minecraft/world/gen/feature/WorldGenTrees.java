@@ -183,7 +183,7 @@ public class WorldGenTrees extends WorldGenAbstractTree {
 
 						if (rand.nextInt(5) == 0 && i > 5) {
 							for (int l3 = 0; l3 < 2; ++l3) {
-								for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+								for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 									if (rand.nextInt(4 - l3) == 0) {
 										EnumFacing enumfacing1 = enumfacing.getOpposite();
 										this.placeCocoa(worldIn, rand.nextInt(3),

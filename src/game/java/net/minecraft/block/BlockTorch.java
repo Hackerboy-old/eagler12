@@ -129,7 +129,7 @@ public class BlockTorch extends Block {
 		if (this.canPlaceAt(worldIn, pos, facing)) {
 			return this.getDefaultState().withProperty(FACING, facing);
 		} else {
-			for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+			for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 				if (this.canPlaceAt(worldIn, pos, enumfacing)) {
 					return this.getDefaultState().withProperty(FACING, enumfacing);
 				}

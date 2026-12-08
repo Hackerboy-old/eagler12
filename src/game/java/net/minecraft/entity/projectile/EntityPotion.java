@@ -103,7 +103,7 @@ public class EntityPotion extends EntityThrowable {
 				BlockPos blockpos = result.getBlockPos().offset(result.sideHit);
 				this.extinguishFires(blockpos, result.sideHit);
 
-				for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+				for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 					this.extinguishFires(blockpos.offset(enumfacing), enumfacing);
 				}
 			}

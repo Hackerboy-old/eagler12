@@ -146,7 +146,7 @@ public class BlockVine extends Block {
 	private boolean recheckGrownSides(World worldIn, BlockPos pos, IBlockState state) {
 		IBlockState iblockstate = state;
 
-		for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+		for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 			PropertyBool propertybool = getPropertyFor(enumfacing);
 
 			if (((Boolean) state.getValue(propertybool)).booleanValue()
@@ -213,7 +213,7 @@ public class BlockVine extends Block {
 				if (enumfacing1 == EnumFacing.UP && pos.getY() < 255 && worldIn.isAirBlock(blockpos2)) {
 					IBlockState iblockstate2 = state;
 
-					for (EnumFacing enumfacing2 : EnumFacing.Plane.HORIZONTAL) {
+					for (EnumFacing enumfacing2 : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 						if (rand.nextBoolean() && this.func_193395_a(worldIn, blockpos2, enumfacing2.getOpposite())) {
 							iblockstate2 = iblockstate2.withProperty(getPropertyFor(enumfacing2),
 									Boolean.valueOf(true));
@@ -275,7 +275,7 @@ public class BlockVine extends Block {
 						if (block.blockMaterial == Material.AIR) {
 							IBlockState iblockstate1 = state;
 
-							for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+							for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 								if (rand.nextBoolean()) {
 									iblockstate1 = iblockstate1.withProperty(getPropertyFor(enumfacing),
 											Boolean.valueOf(false));
@@ -291,7 +291,7 @@ public class BlockVine extends Block {
 						} else if (block == this) {
 							IBlockState iblockstate4 = iblockstate;
 
-							for (EnumFacing enumfacing5 : EnumFacing.Plane.HORIZONTAL) {
+							for (EnumFacing enumfacing5 : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 								PropertyBool propertybool = getPropertyFor(enumfacing5);
 
 								if (rand.nextBoolean() && ((Boolean) state.getValue(propertybool)).booleanValue()) {

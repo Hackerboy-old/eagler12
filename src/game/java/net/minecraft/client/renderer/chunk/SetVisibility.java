@@ -39,16 +39,16 @@ public class SetVisibility {
 		StringBuilder stringbuilder = new StringBuilder();
 		stringbuilder.append(' ');
 
-		for (EnumFacing enumfacing : EnumFacing.values()) {
+		for (EnumFacing enumfacing : EnumFacing._VALUES) {
 			stringbuilder.append(' ').append(enumfacing.toString().toUpperCase().charAt(0));
 		}
 
 		stringbuilder.append('\n');
 
-		for (EnumFacing enumfacing2 : EnumFacing.values()) {
+		for (EnumFacing enumfacing2 : EnumFacing._VALUES) {
 			stringbuilder.append(enumfacing2.toString().toUpperCase().charAt(0));
 
-			for (EnumFacing enumfacing1 : EnumFacing.values()) {
+			for (EnumFacing enumfacing1 : EnumFacing._VALUES) {
 				if (enumfacing2 == enumfacing1) {
 					stringbuilder.append("  ");
 				} else {

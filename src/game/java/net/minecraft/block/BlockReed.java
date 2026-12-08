@@ -66,7 +66,7 @@ public class BlockReed extends Block {
 		} else {
 			BlockPos blockpos = pos.down();
 
-			for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+			for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 				IBlockState iblockstate = worldIn.getBlockState(blockpos.offset(enumfacing));
 
 				if (iblockstate.getMaterial() == Material.WATER || iblockstate.getBlock() == Blocks.FROSTED_ICE) {

@@ -23,7 +23,7 @@ public class WorldGenGlowStone1 extends WorldGenerator {
 				if (worldIn.getBlockState(blockpos).getMaterial() == Material.AIR) {
 					int j = 0;
 
-					for (EnumFacing enumfacing : EnumFacing.values()) {
+					for (EnumFacing enumfacing : EnumFacing._VALUES) {
 						if (worldIn.getBlockState(blockpos.offset(enumfacing)).getBlock() == Blocks.GLOWSTONE) {
 							++j;
 						}

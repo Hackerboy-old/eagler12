@@ -434,7 +434,7 @@ public class ComponentScatteredFeaturePieces {
 			this.setBlockState(worldIn, Blocks.SANDSTONE.getStateFromMeta(BlockSandStone.EnumType.SMOOTH.getMetadata()),
 					10, -11, 13, structureBoundingBoxIn);
 
-			for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+			for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 				if (!this.hasPlacedChest[enumfacing.getHorizontalIndex()]) {
 					int k1 = enumfacing.getFrontOffsetX() * 2;
 					int l1 = enumfacing.getFrontOffsetZ() * 2;

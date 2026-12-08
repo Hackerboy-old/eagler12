@@ -847,7 +847,7 @@ public class StructureOceanMonumentPieces {
 						int l4 = getRoomIndex(k2, i4, j3);
 
 						if (astructureoceanmonumentpieces$roomdefinition[l4] != null) {
-							for (EnumFacing enumfacing : EnumFacing.values()) {
+							for (EnumFacing enumfacing : EnumFacing._VALUES) {
 								int i1 = k2 + enumfacing.getFrontOffsetX();
 								int j1 = i4 + enumfacing.getFrontOffsetY();
 								int k1 = j3 + enumfacing.getFrontOffsetZ();

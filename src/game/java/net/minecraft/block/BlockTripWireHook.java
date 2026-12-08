@@ -95,7 +95,7 @@ public class BlockTripWireHook extends Block {
 	}
 
 	public boolean canPlaceBlockAt(World worldIn, BlockPos pos) {
-		for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+		for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 			if (this.canPlaceBlockOnSide(worldIn, pos, enumfacing)) {
 				return true;
 			}

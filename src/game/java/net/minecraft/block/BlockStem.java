@@ -54,7 +54,7 @@ public class BlockStem extends BlockBush implements IGrowable {
 		int i = ((Integer) state.getValue(AGE)).intValue();
 		state = state.withProperty(FACING, EnumFacing.UP);
 
-		for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+		for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 			if (worldIn.getBlockState(pos.offset(enumfacing)).getBlock() == this.crop && i == 7) {
 				state = state.withProperty(FACING, enumfacing);
 				break;
@@ -84,7 +84,7 @@ public class BlockStem extends BlockBush implements IGrowable {
 					state = state.withProperty(AGE, Integer.valueOf(i + 1));
 					worldIn.setBlockState(pos, state, 2);
 				} else {
-					for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+					for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 						if (worldIn.getBlockState(pos.offset(enumfacing)).getBlock() == this.crop) {
 							return;
 						}

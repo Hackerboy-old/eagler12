@@ -54,7 +54,7 @@ public class WorldGenEndPodium extends WorldGenerator {
 
 		BlockPos blockpos = position.up(2);
 
-		for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+		for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 			this.setBlockAndNotifyAdequately(worldIn, blockpos.offset(enumfacing),
 					Blocks.TORCH.getDefaultState().withProperty(BlockTorch.FACING, enumfacing));
 		}

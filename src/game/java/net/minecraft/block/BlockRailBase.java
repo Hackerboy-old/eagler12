@@ -345,7 +345,7 @@ public abstract class BlockRailBase extends Block {
 		protected int countAdjacentRails() {
 			int i = 0;
 
-			for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+			for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 				if (this.hasRailAt(this.pos.offset(enumfacing))) {
 					++i;
 				}

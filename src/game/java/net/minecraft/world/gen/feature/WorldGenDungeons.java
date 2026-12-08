@@ -94,7 +94,7 @@ public class WorldGenDungeons extends WorldGenerator {
 					if (worldIn.isAirBlock(blockpos2)) {
 						int j3 = 0;
 
-						for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+						for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 							if (worldIn.getBlockState(blockpos2.offset(enumfacing)).getMaterial().isSolid()) {
 								++j3;
 							}

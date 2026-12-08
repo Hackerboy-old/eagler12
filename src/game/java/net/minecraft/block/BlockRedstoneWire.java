@@ -213,7 +213,7 @@ public class BlockRedstoneWire extends Block {
 		java.util.ArrayDeque<WireNode> queue = new java.util.ArrayDeque<WireNode>();
 
 		addNode(worldIn, origin, nodes, queue);
-		for (EnumFacing d : EnumFacing.Plane.HORIZONTAL) {
+		for (EnumFacing d : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 			BlockPos side = origin.offset(d);
 			addNode(worldIn, side, nodes, queue);
 			addNode(worldIn, side.up(), nodes, queue);
@@ -233,7 +233,7 @@ public class BlockRedstoneWire extends Block {
 			BlockPos p = node.pos;
 			boolean upBlocked = worldIn.getBlockState(p.up()).isNormalCube();
 
-			for (EnumFacing d : EnumFacing.Plane.HORIZONTAL) {
+			for (EnumFacing d : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 				BlockPos b = p.offset(d);
 				IBlockState bs = worldIn.getBlockState(b);
 
@@ -361,15 +361,15 @@ public class BlockRedstoneWire extends Block {
 		if (!worldIn.isRemote) {
 			this.updateSurroundingRedstone(worldIn, pos, state);
 
-			for (EnumFacing enumfacing : EnumFacing.Plane.VERTICAL) {
+			for (EnumFacing enumfacing : EnumFacing.Plane.VERTICAL.facingsArray) {
 				worldIn.notifyNeighborsOfStateChange(pos.offset(enumfacing), this, false);
 			}
 
-			for (EnumFacing enumfacing1 : EnumFacing.Plane.HORIZONTAL) {
+			for (EnumFacing enumfacing1 : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 				this.notifyWireNeighborsOfStateChange(worldIn, pos.offset(enumfacing1));
 			}
 
-			for (EnumFacing enumfacing2 : EnumFacing.Plane.HORIZONTAL) {
+			for (EnumFacing enumfacing2 : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 				BlockPos blockpos = pos.offset(enumfacing2);
 
 				if (worldIn.getBlockState(blockpos).isNormalCube()) {
@@ -397,11 +397,11 @@ public class BlockRedstoneWire extends Block {
 
 			this.updateSurroundingRedstone(worldIn, pos, state);
 
-			for (EnumFacing enumfacing1 : EnumFacing.Plane.HORIZONTAL) {
+			for (EnumFacing enumfacing1 : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 				this.notifyWireNeighborsOfStateChange(worldIn, pos.offset(enumfacing1));
 			}
 
-			for (EnumFacing enumfacing2 : EnumFacing.Plane.HORIZONTAL) {
+			for (EnumFacing enumfacing2 : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 				BlockPos blockpos = pos.offset(enumfacing2);
 
 				if (worldIn.getBlockState(blockpos).isNormalCube()) {
@@ -463,7 +463,7 @@ public class BlockRedstoneWire extends Block {
 			} else {
 				EnumSet<EnumFacing> enumset = EnumSet.<EnumFacing>noneOf(EnumFacing.class);
 
-				for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL) {
+				for (EnumFacing enumfacing : EnumFacing.Plane.HORIZONTAL.facingsArray) {
 					if (this.isPowerSourceAt(blockAccess, pos, enumfacing)) {
 						enumset.add(enumfacing);
 					}
