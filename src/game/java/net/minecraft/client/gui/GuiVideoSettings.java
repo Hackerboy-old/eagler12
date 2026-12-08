@@ -88,7 +88,12 @@ public class GuiVideoSettings extends GuiScreen {
 		if (button.enabled) {
 			if (button.id == 200) {
 				this.mc.gameSettings.saveOptions();
-				this.mc.displayGuiScreen(this.parentGuiScreen);
+				GuiScreen contScreen = this.parentGuiScreen;
+				int vidIssues = this.mc.gameSettings.checkBadVideoSettings();
+				if (vidIssues != 0) {
+					contScreen = new GuiScreenVideoSettingsWarning(contScreen, vidIssues);
+				}
+				this.mc.displayGuiScreen(contScreen);
 			}
 		}
 	}

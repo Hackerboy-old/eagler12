@@ -211,6 +211,7 @@ public class GameSettings {
 	public int voiceListenRadius = 16;
 	public int relayTimeout = 6;
 	public boolean hideJoinCode = false;
+	public boolean hideVideoSettingsWarning = EagRuntime.getPlatformType() == net.lax1dude.eaglercraft.internal.EnumPlatformType.DESKTOP;
 	public float voiceListenVolume = 0.5F;
 	public float voiceSpeakVolume = 0.5F;
 
@@ -1056,6 +1057,9 @@ public class GameSettings {
 					if ("relayTimeout".equals(s1)) {
 						this.relayTimeout = MathHelper.clamp(Integer.parseInt(s2), 1, 15);
 					}
+					if ("hideVideoSettingsWarning".equals(s1)) {
+						this.hideVideoSettingsWarning = "true".equals(s2);
+					}
 					if ("hideJoinCode".equals(s1)) {
 						this.hideJoinCode = "true".equals(s2);
 					}
@@ -1230,6 +1234,7 @@ public class GameSettings {
 			printwriter.println("voiceListenRadius:" + this.voiceListenRadius);
 			printwriter.println("relayTimeout:" + this.relayTimeout);
 			printwriter.println("hideJoinCode:" + this.hideJoinCode);
+			printwriter.println("hideVideoSettingsWarning:" + this.hideVideoSettingsWarning);
 			printwriter.println("voiceListenVolume:" + this.voiceListenVolume);
 			printwriter.println("voiceSpeakVolume:" + this.voiceSpeakVolume);
 			if (this.screenRecordCodec != null) {
@@ -1272,6 +1277,24 @@ public class GameSettings {
 	public void setSoundLevel(SoundCategory category, float volume) {
 		this.soundLevels.put(category, Float.valueOf(volume));
 		this.mc.getSoundHandler().setSoundLevel(category, volume);
+	}
+
+	public int checkBadVideoSettings() {
+		return hideVideoSettingsWarning ? 0
+				: ((renderDistanceChunks > 6 ? net.minecraft.client.gui.GuiScreenVideoSettingsWarning.WARNING_RENDER_DISTANCE : 0)
+						| (!enableVsync ? net.minecraft.client.gui.GuiScreenVideoSettingsWarning.WARNING_VSYNC : 0)
+						| (limitFramerate < 30 ? net.minecraft.client.gui.GuiScreenVideoSettingsWarning.WARNING_FRAME_LIMIT : 0));
+	}
+
+	public void fixBadVideoSettings() {
+		if (renderDistanceChunks > 6)
+			renderDistanceChunks = 4;
+		if (!enableVsync) {
+			enableVsync = true;
+			Display.setVSync(true);
+		}
+		if (limitFramerate < 30)
+			limitFramerate = 260;
 	}
 
 	/**
