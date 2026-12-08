@@ -260,7 +260,8 @@ public class LANClientNetworkManager extends NetworkManager {
 				fullData = uncompressed;
 				offset = 0;
 			}
-			ByteBuf buffer = Unpooled.wrappedBuffer(fullData);
+			ByteBuf buffer = Unpooled.buffer(fullData, fullData.length);
+			buffer.writerIndex(fullData.length);
 			buffer.readerIndex(offset);
 			PacketBuffer input = new PacketBuffer(buffer);
 			int packetId = input.readVarIntFromBuffer();
@@ -273,8 +274,17 @@ public class LANClientNetworkManager extends NetworkManager {
 			if (packet == null) {
 				throw new IOException("Undefined LAN packet ID " + packetId + " in " + packetState);
 			}
-			packet.readPacketData(input);
-			packet.processPacket(nethandler);
+			try {
+				packet.readPacketData(input);
+			} catch (Throwable t) {
+				throw new IOException("Failed to read packet type '" + packet.getClass().getSimpleName() + "'", t);
+			}
+			try {
+				packet.processPacket(nethandler);
+			} catch (Throwable t) {
+				logger.error("Failed to process {}! It will be skipped.", packet.getClass().getSimpleName());
+				logger.error(t);
+			}
 		}
 	}
 
