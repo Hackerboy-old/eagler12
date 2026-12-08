@@ -1418,7 +1418,21 @@ public abstract class World implements IBlockAccess {
 			}
 		}
 
-		this.loadedEntityList.removeAll(this.unloadedEntityList);
+		if (this.unloadedEntityList.size() > 8) {
+			// removeAll with a large list is O(n*m); use a hash set for the lookup instead
+			java.util.Set<Entity> unloadedSet = new java.util.HashSet<Entity>();
+			unloadedSet.addAll(this.unloadedEntityList);
+			int write = 0;
+			for (int read = 0, size = this.loadedEntityList.size(); read < size; ++read) {
+				Entity e = this.loadedEntityList.get(read);
+				if (!unloadedSet.contains(e)) {
+					this.loadedEntityList.set(write++, e);
+				}
+			}
+			this.loadedEntityList.subList(write, this.loadedEntityList.size()).clear();
+		} else {
+			this.loadedEntityList.removeAll(this.unloadedEntityList);
+		}
 
 		for (int k = 0; k < this.unloadedEntityList.size(); ++k) {
 			Entity entity1 = this.unloadedEntityList.get(k);
