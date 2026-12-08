@@ -4,9 +4,12 @@ import net.lax1dude.eaglercraft.sp.SingleplayerServerController;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiListWorldSelectionEntry;
 import net.minecraft.client.gui.GuiScreen;
+import net.minecraft.client.gui.GuiYesNo;
+import net.minecraft.client.gui.GuiYesNoCallback;
+import net.lax1dude.eaglercraft.profile.EaglerProfile;
 import net.minecraft.client.resources.I18n;
 
-public class GuiScreenBackupWorldSelection extends GuiScreen {
+public class GuiScreenBackupWorldSelection extends GuiScreen implements GuiYesNoCallback {
 
 	private final GuiScreen selectWorld;
 	private final GuiListWorldSelectionEntry worldEntry;
@@ -14,6 +17,7 @@ public class GuiScreenBackupWorldSelection extends GuiScreen {
 	private GuiButton duplicateButton;
 	private GuiButton exportButton;
 	private GuiButton vanillaExportButton;
+	private GuiButton clearPlayersButton;
 
 	public GuiScreenBackupWorldSelection(GuiScreen selectWorld, GuiListWorldSelectionEntry worldEntry) {
 		this.selectWorld = selectWorld;
@@ -29,7 +33,9 @@ public class GuiScreenBackupWorldSelection extends GuiScreen {
 				I18n.format("singleplayer.backup.export")));
 		this.buttonList.add(this.vanillaExportButton = new GuiButton(4, this.width / 2 - 100,
 				this.height / 4 + 110, I18n.format("singleplayer.backup.vanilla")));
-		this.buttonList.add(new GuiButton(0, this.width / 2 - 100, this.height / 4 + 145,
+		this.buttonList.add(this.clearPlayersButton = new GuiButton(5, this.width / 2 - 100,
+				this.height / 4 + 135, I18n.format("singleplayer.backup.clearPlayerData")));
+		this.buttonList.add(new GuiButton(0, this.width / 2 - 100, this.height / 4 + 165,
 				I18n.format("gui.cancel")));
 	}
 
@@ -60,6 +66,23 @@ public class GuiScreenBackupWorldSelection extends GuiScreen {
 		case 4:
 			this.mc.displayGuiScreen(new GuiScreenExportWorld(this, folder, true));
 			break;
+		case 5:
+			this.mc.displayGuiScreen(new GuiYesNo(this, I18n.format("singleplayer.backup.clearPlayerData.warning1"),
+					I18n.format("singleplayer.backup.clearPlayerData.warning2",
+							this.worldEntry.getWorldSummary().getDisplayName(), EaglerProfile.getName()),
+					0));
+			break;
+		}
+	}
+
+	public void confirmClicked(boolean result, int id) {
+		if (result) {
+			SingleplayerServerController.clearPlayerData(this.worldEntry.getWorldSummary().getFileName());
+			this.mc.displayGuiScreen(new GuiScreenIntegratedServerBusy(this.selectWorld,
+					"singleplayer.busy.clearplayers", "singleplayer.failed.clearplayers",
+					SingleplayerServerController::isReady));
+		} else {
+			this.mc.displayGuiScreen(this);
 		}
 	}
 
@@ -78,6 +101,8 @@ public class GuiScreenBackupWorldSelection extends GuiScreen {
 			tooltip = I18n.format("singleplayer.backup.export.tooltip");
 		} else if (this.vanillaExportButton.isMouseOver()) {
 			tooltip = I18n.format("singleplayer.backup.vanilla.tooltip");
+		} else if (this.clearPlayersButton.isMouseOver()) {
+			tooltip = I18n.format("singleplayer.backup.clearPlayerData.tooltip");
 		}
 		if (tooltip != null) {
 			this.drawCenteredString(this.fontRendererObj, tooltip, this.width / 2, this.height / 4 + 18, 0xDDDDAA);

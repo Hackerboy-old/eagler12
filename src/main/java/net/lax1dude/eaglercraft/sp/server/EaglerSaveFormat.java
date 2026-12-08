@@ -42,6 +42,21 @@ public class EaglerSaveFormat extends SaveFormatOld {
 	}
 
 	/**
+	 * Deletes the stored data of every player except the owner, whose data lives
+	 * in level.dat in singleplayer worlds.
+	 */
+	public void clearPlayers(String worldFolder) {
+		String[] folders = new String[] { "playerdata", "players" };
+		for (String folder : folders) {
+			VFile2 dir = WorldsDB.newVFile(this.savesDirectory, worldFolder, folder);
+			List<VFile2> files = dir.listFiles(true);
+			for (int i = 0, l = files.size(); i < l; ++i) {
+				files.get(i).delete();
+			}
+		}
+	}
+
+	/**
 	 * Copies a whole world folder into a new, non-colliding folder, registers it in
 	 * the worlds list and gives it the supplied display name. Returns the name of
 	 * the new folder, or null if the source world does not exist.

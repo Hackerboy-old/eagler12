@@ -322,6 +322,14 @@ public class EaglerIntegratedServerWorker {
 				break;
 			}
 			case IPCPacket18ClearPlayers.ID: {
+				if (!isServerStopped()) {
+					logger.error("Client tried to clear players while the server was running");
+					sendTaskFailed();
+				} else {
+					ensureSaveFormat();
+					((EaglerSaveFormat) anvilConverter).clearPlayers(((IPCPacket18ClearPlayers) ipc).worldName);
+					sendIPCPacket(new IPCPacketFFProcessKeepAlive(IPCPacket18ClearPlayers.ID));
+				}
 				break;
 			}
 			case IPCPacket19Autosave.ID: {
