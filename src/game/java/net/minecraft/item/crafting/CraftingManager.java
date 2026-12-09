@@ -111,20 +111,24 @@ public class CraftingManager {
 	/**
 	 * Retrieves an ItemStack that has multiple recipes for it.
 	 */
-	public static ItemStack findMatchingRecipe(InventoryCrafting p_82787_0_, World craftMatrix) {
-		for (IRecipe irecipe : field_193380_a) {
-			if (irecipe.matches(p_82787_0_, craftMatrix)) {
-				return irecipe.getCraftingResult(p_82787_0_);
-			}
-		}
+	/** Last recipe that matched (FastWorkbench-style cache) */
+	private static IRecipe lastRecipe;
 
-		return ItemStack.field_190927_a;
+	public static ItemStack findMatchingRecipe(InventoryCrafting p_82787_0_, World craftMatrix) {
+		IRecipe irecipe = func_192413_b(p_82787_0_, craftMatrix);
+		return irecipe != null ? irecipe.getCraftingResult(p_82787_0_) : ItemStack.field_190927_a;
 	}
 
 	@Nullable
 	public static IRecipe func_192413_b(InventoryCrafting p_192413_0_, World p_192413_1_) {
+		IRecipe cached = lastRecipe;
+		if (net.minecraft.util.BetterFps.fastCrafting && cached != null && cached.matches(p_192413_0_, p_192413_1_)) {
+			return cached;
+		}
+
 		for (IRecipe irecipe : field_193380_a) {
 			if (irecipe.matches(p_192413_0_, p_192413_1_)) {
+				lastRecipe = irecipe;
 				return irecipe;
 			}
 		}
@@ -133,10 +137,9 @@ public class CraftingManager {
 	}
 
 	public static NonNullList<ItemStack> getRemainingItems(InventoryCrafting p_180303_0_, World craftMatrix) {
-		for (IRecipe irecipe : field_193380_a) {
-			if (irecipe.matches(p_180303_0_, craftMatrix)) {
-				return irecipe.getRemainingItems(p_180303_0_);
-			}
+		IRecipe irecipe = func_192413_b(p_180303_0_, craftMatrix);
+		if (irecipe != null) {
+			return irecipe.getRemainingItems(p_180303_0_);
 		}
 
 		NonNullList<ItemStack> nonnulllist = NonNullList.<ItemStack>func_191197_a(p_180303_0_.getSizeInventory(),

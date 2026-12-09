@@ -138,20 +138,33 @@ public class FurnaceRecipes {
 	 */
 	public void addSmeltingRecipe(ItemStack input, ItemStack stack, float experience) {
 		this.smeltingList.put(input, stack);
+		this.resultCache.clear();
 		this.experienceList.put(stack, Float.valueOf(experience));
 	}
 
 	/**
 	 * Returns the smelting result of an item.
 	 */
+	/** Result cache keyed by item + damage (FastFurnace-style); cleared when recipes change */
+	private final Map<Long, ItemStack> resultCache = Maps.<Long, ItemStack>newHashMap();
+
 	public ItemStack getSmeltingResult(ItemStack stack) {
+		Long key = Long.valueOf(((long) net.minecraft.item.Item.getIdFromItem(stack.getItem()) << 32) | (stack.getMetadata() & 0xFFFFFFFFL));
+		ItemStack cached = this.resultCache.get(key);
+		if (cached != null) {
+			return cached;
+		}
+
+		ItemStack result = ItemStack.field_190927_a;
 		for (Entry<ItemStack, ItemStack> entry : this.smeltingList.entrySet()) {
 			if (this.compareItemStacks(stack, entry.getKey())) {
-				return entry.getValue();
+				result = entry.getValue();
+				break;
 			}
 		}
 
-		return ItemStack.field_190927_a;
+		this.resultCache.put(key, result);
+		return result;
 	}
 
 	/**

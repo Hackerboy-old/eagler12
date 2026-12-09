@@ -157,6 +157,21 @@ public class EntityXPOrb extends Entity {
 		++this.xpColor;
 		++this.xpOrbAge;
 
+		// Clumps-style merging: combine nearby XP orbs into one entity (server side)
+		if (!this.world.isRemote && net.minecraft.util.BetterFps.clumpXpOrbs && !this.isDead
+				&& (this.xpOrbAge + this.getEntityId()) % 20 == 0) {
+			for (EntityXPOrb other : this.world.getEntitiesWithinAABB(EntityXPOrb.class,
+					this.getEntityBoundingBox().expand(0.75D, 0.75D, 0.75D))) {
+				if (other != this && !other.isDead && other.getEntityId() > this.getEntityId()
+						&& other.delayBeforeCanPickup <= 0 == (this.delayBeforeCanPickup <= 0)
+						&& this.xpValue + other.xpValue <= 32767) {
+					this.xpValue += other.xpValue;
+					this.xpOrbAge = Math.min(this.xpOrbAge, other.xpOrbAge);
+					other.setDead();
+				}
+			}
+		}
+
 		if (this.xpOrbAge >= 6000) {
 			this.setDead();
 		}

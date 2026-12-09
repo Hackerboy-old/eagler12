@@ -11,4 +11,10 @@ public class BetterFps {
 	/** Hoppers skip the dropped-item search when the block above is a full block */
 	public static boolean fastHopper = true;
 
+	/** Merge nearby experience orbs into one entity (like Clumps) */
+	public static boolean clumpXpOrbs = true;
+
+	/** Try the last matched crafting recipe first (like FastWorkbench) */
+	public static boolean fastCrafting = true;
+
 }
