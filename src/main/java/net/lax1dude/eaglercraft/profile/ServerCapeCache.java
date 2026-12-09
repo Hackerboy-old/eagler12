@@ -10,6 +10,7 @@ import org.apache.logging.log4j.Logger;
 import net.lax1dude.eaglercraft.EagRuntime;
 import net.lax1dude.eaglercraft.EaglercraftUUID;
 import net.lax1dude.eaglercraft.socket.protocol.pkt.client.CPacketGetOtherCapeEAG;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.client.CPacketGetOtherCapeV5EAG;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.client.renderer.texture.TextureManager;
 import net.minecraft.util.ResourceLocation;
@@ -100,6 +101,22 @@ public class ServerCapeCache {
 	private final Map<EaglercraftUUID, Long> waitingCapes = new HashMap<>();
 	private final Map<EaglercraftUUID, Long> evictedCapes = new HashMap<>();
 
+	// Eagler V5 identifies cape responses by request ID instead of UUID
+	private int nextV5RequestId = 0;
+	private final java.util.Map<Integer, EaglercraftUUID> v5Requests = new java.util.LinkedHashMap<Integer, EaglercraftUUID>() {
+		@Override
+		protected boolean removeEldestEntry(java.util.Map.Entry<Integer, EaglercraftUUID> eldest) {
+			return size() > 4096;
+		}
+	};
+
+	/**
+	 * Resolves (and forgets) the player UUID a V5 request ID was issued for
+	 */
+	public EaglercraftUUID takeV5Request(int requestId) {
+		return v5Requests.remove(Integer.valueOf(requestId));
+	}
+
 	private final NetHandlerPlayClient netHandler;
 	protected final TextureManager textureManager;
 	
@@ -137,7 +154,15 @@ public class ServerCapeCache {
 		if(etr == null) {
 			if(!waitingCapes.containsKey(player) && !evictedCapes.containsKey(player)) {
 				waitingCapes.put(player, EagRuntime.steadyTimeMillis());
-				netHandler.sendEaglerMessage(new CPacketGetOtherCapeEAG(player.msb, player.lsb));
+				net.lax1dude.eaglercraft.socket.protocol.GamePluginMessageProtocol proto = netHandler
+						.getEaglerMessageProtocol();
+				if (proto != null && proto.ver >= 5) {
+					int id = nextV5RequestId++;
+					v5Requests.put(Integer.valueOf(id), player);
+					netHandler.sendEaglerMessage(new CPacketGetOtherCapeV5EAG(id, player.msb, player.lsb));
+				} else {
+					netHandler.sendEaglerMessage(new CPacketGetOtherCapeEAG(player.msb, player.lsb));
+				}
 			}
 			return defaultCacheEntry;
 		}else {

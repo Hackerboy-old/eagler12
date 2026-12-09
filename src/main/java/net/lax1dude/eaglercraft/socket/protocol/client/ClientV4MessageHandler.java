@@ -35,7 +35,7 @@ import net.minecraft.client.network.NetHandlerPlayClient;
  */
 public class ClientV4MessageHandler implements GameMessageHandler {
 
-	private final NetHandlerPlayClient netHandler;
+	protected final NetHandlerPlayClient netHandler;
 
 	public ClientV4MessageHandler(NetHandlerPlayClient netHandler) {
 		this.netHandler = netHandler;
@@ -61,7 +61,7 @@ public class ClientV4MessageHandler implements GameMessageHandler {
 	public void handleServer(SPacketOtherSkinCustomV4EAG packet) {
 		EaglercraftUUID responseUUID = new EaglercraftUUID(packet.uuidMost, packet.uuidLeast);
 		SkinModel modelId;
-		if(packet.modelID == (byte)0xFF) {
+		if(packet.modelID == 0xFF) {
 			modelId = this.netHandler.getSkinCache().getRequestedSkinType(responseUUID);
 		}else {
 			modelId = SkinModel.getModelFromId(packet.modelID & 0x7F);

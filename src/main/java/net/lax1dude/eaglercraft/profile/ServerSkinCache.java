@@ -13,6 +13,8 @@ import com.mojang.authlib.TexturesProperty;
 import net.lax1dude.eaglercraft.EagRuntime;
 import net.lax1dude.eaglercraft.EaglercraftUUID;
 import net.lax1dude.eaglercraft.socket.protocol.pkt.client.CPacketGetOtherSkinEAG;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.client.CPacketGetOtherSkinV5EAG;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.client.CPacketGetSkinByURLV5EAG;
 import net.lax1dude.eaglercraft.socket.protocol.pkt.client.CPacketGetSkinByURLEAG;
 import net.minecraft.client.network.NetHandlerPlayClient;
 import net.minecraft.client.renderer.texture.TextureManager;
@@ -131,6 +133,27 @@ public class ServerSkinCache {
 	private final Map<EaglercraftUUID, WaitingSkin> waitingSkins = new HashMap<>();
 	private final Map<EaglercraftUUID, Long> evictedSkins = new HashMap<>();
 
+	// Eagler V5 identifies skin responses by request ID instead of UUID
+	private int nextV5RequestId = 0;
+	private final Map<Integer, EaglercraftUUID> v5Requests = new java.util.LinkedHashMap<Integer, EaglercraftUUID>() {
+		@Override
+		protected boolean removeEldestEntry(Map.Entry<Integer, EaglercraftUUID> eldest) {
+			return size() > 4096;
+		}
+	};
+
+	private boolean isV5() {
+		net.lax1dude.eaglercraft.socket.protocol.GamePluginMessageProtocol p = netHandler.getEaglerMessageProtocol();
+		return p != null && p.ver >= 5;
+	}
+
+	/**
+	 * Resolves (and forgets) the player UUID a V5 request ID was issued for
+	 */
+	public EaglercraftUUID takeV5Request(int requestId) {
+		return v5Requests.remove(Integer.valueOf(requestId));
+	}
+
 	private final NetHandlerPlayClient netHandler;
 	protected final TextureManager textureManager;
 	
@@ -193,7 +216,13 @@ public class ServerSkinCache {
 		if(etr == null) {
 			if(!waitingSkins.containsKey(player) && !evictedSkins.containsKey(player)) {
 				waitingSkins.put(player, new WaitingSkin(EagRuntime.steadyTimeMillis(), null));
-				netHandler.sendEaglerMessage(new CPacketGetOtherSkinEAG(player.msb, player.lsb));
+				if (isV5()) {
+					int id = nextV5RequestId++;
+					v5Requests.put(Integer.valueOf(id), player);
+					netHandler.sendEaglerMessage(new CPacketGetOtherSkinV5EAG(id, player.msb, player.lsb));
+				} else {
+					netHandler.sendEaglerMessage(new CPacketGetOtherSkinEAG(player.msb, player.lsb));
+				}
 			}
 			return defaultCacheEntry;
 		}else {
@@ -214,7 +243,13 @@ public class ServerSkinCache {
 		}else {
 			if(!waitingSkins.containsKey(generatedUUID) && !evictedSkins.containsKey(generatedUUID)) {
 				waitingSkins.put(generatedUUID, new WaitingSkin(EagRuntime.steadyTimeMillis(), skinModelResponse));
-				netHandler.sendEaglerMessage(new CPacketGetSkinByURLEAG(generatedUUID.msb, generatedUUID.lsb, url));
+				if (isV5()) {
+					int id = nextV5RequestId++;
+					v5Requests.put(Integer.valueOf(id), generatedUUID);
+					netHandler.sendEaglerMessage(new CPacketGetSkinByURLV5EAG(id, url));
+				} else {
+					netHandler.sendEaglerMessage(new CPacketGetSkinByURLEAG(generatedUUID.msb, generatedUUID.lsb, url));
+				}
 			}
 		}
 		return skinModelResponse == SkinModel.ALEX ? defaultSlimCacheEntry : defaultCacheEntry;

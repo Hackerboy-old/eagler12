@@ -57,12 +57,15 @@ public class ConnectionHandshake {
 	private static final int protocolV2 = 2;
 	private static final int protocolV3 = 3;
 	private static final int protocolV4 = 4;
+	private static final int protocolV5 = 5;
 	
 	private static final Logger logger = LogManager.getLogger();
 
 	public static String pluginVersion = null;
 	public static String pluginBrand = null;
 	public static int protocolVersion = -1;
+	/** standard capability bits the server reported in an Eagler V5 login */
+	public static int serverStandardCaps = 0;
 	
 	public static byte[] getSPHandshakeProtocolData() {
 		try {
@@ -94,7 +97,11 @@ public class ConnectionHandshake {
 			
 			d.writeByte(2); // legacy protocol version
 			
-			d.write(getSPHandshakeProtocolData()); // write supported eagler protocol versions
+			d.writeShort(4); // supported eagler protocols count
+			d.writeShort(protocolV2); // client supports v2
+			d.writeShort(protocolV3); // client supports v3
+			d.writeShort(protocolV4); // client supports v4
+			d.writeShort(protocolV5); // client supports v5
 
 			d.writeShort(1); // supported game protocols count
 			d.writeShort(340); // client supports 1.12 protocol
@@ -144,7 +151,7 @@ public class ConnectionHandshake {
 					games.append("mc").append(di.readShort());
 				}
 				
-				logger.info("Incompatible client: v2/v3/v4 & mc340");
+				logger.info("Incompatible client: v2/v3/v4/v5 & mc340");
 				logger.info("Server supports: {}", protocols);
 				logger.info("Server supports: {}", games);
 				
@@ -159,7 +166,7 @@ public class ConnectionHandshake {
 			}else if(type == HandshakePacketTypes.PROTOCOL_SERVER_VERSION) {
 				protocolVersion = di.readShort();
 				
-				if(protocolVersion != protocolV2 && protocolVersion != protocolV3 && protocolVersion != protocolV4) {
+				if(protocolVersion != protocolV2 && protocolVersion != protocolV3 && protocolVersion != protocolV4 && protocolVersion != protocolV5) {
 					logger.info("Incompatible server version: {}", protocolVersion);
 					mc.displayGuiScreen(new GuiDisconnected(ret, "connect.failed", new TextComponentString(protocolVersion < protocolV2 ? "Outdated Server" : "Outdated Client")));
 					return false;
@@ -193,11 +200,20 @@ public class ConnectionHandshake {
 				byte[] salt = new byte[saltLength];
 				di.read(salt);
 				
+				boolean nicknameSelection = true;
+				if(protocolVersion >= protocolV5) {
+					nicknameSelection = di.readBoolean();
+				}
+				
 				bao.reset();
 				d.writeByte(HandshakePacketTypes.PROTOCOL_CLIENT_REQUEST_LOGIN);
 				
-				d.writeByte(username.length());
-				d.writeBytes(username);
+				if(protocolVersion >= protocolV5 && !nicknameSelection) {
+					d.writeByte(0);
+				}else {
+					d.writeByte(username.length());
+					d.writeBytes(username);
+				}
 				
 				String requestedServer = "default";
 				d.writeByte(requestedServer.length());
@@ -296,6 +312,9 @@ public class ConnectionHandshake {
 						d.writeByte(0);
 					}
 				}
+				if(protocolVersion >= protocolV5) {
+					writeClientCapabilities(d, enableCookies);
+				}
 				
 				client.send(bao.toByteArray());
 				
@@ -315,6 +334,14 @@ public class ConnectionHandshake {
 					String serverUsername = ArrayUtils.asciiString(dat);
 					
 					Minecraft.getMinecraft().getSession().update(serverUsername, new EaglercraftUUID(di.readLong(), di.readLong()));
+					
+					serverStandardCaps = 0;
+					if(protocolVersion >= protocolV5) {
+						serverStandardCaps = readVarInt(di);
+						di.skipBytes(Integer.bitCount(serverStandardCaps)); // standard capability versions
+						int extCaps = di.read();
+						di.skipBytes(extCaps * 17); // extended capabilities: uuid + version byte
+					}
 					
 					Map<String,byte[]> profileDataToSend = new HashMap<>();
 					
@@ -399,6 +426,13 @@ public class ConnectionHandshake {
 					}else {
 						return false;
 					}
+				}else if(type == HandshakePacketTypes.PROTOCOL_SERVER_REDIRECT_TO) {
+					byte[] uri = new byte[di.readUnsignedShort()];
+					di.readFully(uri);
+					mc.handleReconnectPacket(new String(uri, StandardCharsets.UTF_8));
+					client.close();
+					mc.displayGuiScreen(ret);
+					return false;
 				}else if(type == HandshakePacketTypes.PROTOCOL_SERVER_DENY_LOGIN) {
 					if(protocolVersion == protocolV2) {
 						msgLen = di.read();
@@ -428,6 +462,58 @@ public class ConnectionHandshake {
 			return false;
 		}
 		
+	}
+	
+	private static void writeVarInt(DataOutputStream d, int value) throws IOException {
+		while((value & ~0x7F) != 0) {
+			d.writeByte((value & 0x7F) | 0x80);
+			value >>>= 7;
+		}
+		d.writeByte(value);
+	}
+	
+	private static int readVarInt(DataInputStream di) throws IOException {
+		int value = 0;
+		int shift = 0;
+		int b;
+		do {
+			b = di.read();
+			if(b < 0) {
+				throw new java.io.EOFException();
+			}
+			value |= (b & 0x7F) << shift;
+			shift += 7;
+			if(shift > 35) {
+				throw new IOException("VarInt is too big");
+			}
+		}while((b & 0x80) != 0);
+		return value;
+	}
+	
+	/**
+	 * Writes the Eagler V5 client capabilities: a bit set of standard capabilities,
+	 * one supported-versions bit mask per set bit, then the extended capabilities.
+	 */
+	private static void writeClientCapabilities(DataOutputStream d, boolean cookies) throws IOException {
+		int caps = 0;
+		caps |= 1 << 2; // REDIRECT
+		caps |= 1 << 3; // NOTIFICATION
+		caps |= 1 << 4; // PAUSE_MENU
+		if(net.lax1dude.eaglercraft.voice.VoiceClientController.isClientSupported()) {
+			caps |= 1 << 1; // VOICE
+		}
+		if(net.lax1dude.eaglercraft.webview.WebViewOverlayController.supported()
+				|| net.lax1dude.eaglercraft.webview.WebViewOverlayController.fallbackSupported()) {
+			caps |= 1 << 5; // WEBVIEW
+		}
+		if(cookies) {
+			caps |= 1 << 6; // COOKIE
+		}
+		writeVarInt(d, caps);
+		for(int i = 0, c = Integer.bitCount(caps); i < c; ++i) {
+			writeVarInt(d, 1); // every capability version 0 -> bit mask 1
+		}
+		d.writeByte(0); // no extended capabilities
 	}
 	
 	private static byte[] awaitNextPacket(IWebSocketClient client, long timeout) {

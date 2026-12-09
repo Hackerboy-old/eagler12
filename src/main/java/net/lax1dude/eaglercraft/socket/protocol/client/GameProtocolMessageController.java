@@ -188,6 +188,8 @@ public class GameProtocolMessageController {
 			return new ClientV3MessageHandler(netHandler);
 		case 4:
 			return new ClientV4MessageHandler(netHandler);
+		case 5:
+			return new ClientV5MessageHandler(netHandler);
 		default:
 			throw new IllegalArgumentException("Unknown protocol verison: " + protocolVersion);
 		}
