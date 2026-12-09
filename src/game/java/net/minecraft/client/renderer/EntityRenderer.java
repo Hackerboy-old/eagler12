@@ -974,7 +974,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 						GlStateManager.clear(RealOpenGLEnums.GL_COLOR_BUFFER_BIT | RealOpenGLEnums.GL_DEPTH_BUFFER_BIT);
 						GlStateManager.enableOverlayFramebufferBlending();
 						if (b) {
-							this.func_190563_a(i1, j1, partialTicks);
+							this.func_190563_a(l, i1, partialTicks);
 							this.mc.ingameGUI.renderGameOverlay(partialTicks);
 						}
 						GlStateManager.disableOverlayFramebufferBlending();
