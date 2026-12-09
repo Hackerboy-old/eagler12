@@ -1094,6 +1094,8 @@ public abstract class World implements IBlockAccess {
 				boolean flag3 = l1 == i1 || l1 == j1 - 1;
 
 				if ((!flag2 || !flag3) && this.isBlockLoaded(blockpos$pooledmutableblockpos.setPos(k1, 64, l1))) {
+					// one chunk lookup per column instead of one per block
+					Chunk columnChunk = this.getChunkFromChunkCoords(k1 >> 4, l1 >> 4);
 					for (int i2 = k; i2 < l; ++i2) {
 						if (!flag2 && !flag3 || i2 != l - 1) {
 							if (p_191504_3_) {
@@ -1111,7 +1113,8 @@ public abstract class World implements IBlockAccess {
 							if (!p_191504_3_ && !worldborder.contains(blockpos$pooledmutableblockpos) && flag1) {
 								iblockstate1 = iblockstate;
 							} else {
-								iblockstate1 = this.getBlockState(blockpos$pooledmutableblockpos);
+								iblockstate1 = i2 >= 0 && i2 < 256 ? columnChunk.getBlockState(k1, i2, l1)
+										: Blocks.AIR.getDefaultState();
 							}
 
 							iblockstate1.addCollisionBoxToList(this, blockpos$pooledmutableblockpos, p_191504_2_,
