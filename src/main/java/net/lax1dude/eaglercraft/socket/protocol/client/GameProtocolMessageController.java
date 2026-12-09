@@ -124,6 +124,9 @@ public class GameProtocolMessageController {
 		outputStream.buffer = buf;
 		String chan = protocol.writePacket(sendDirection, outputStream, packet);
 		outputStream.buffer = null;
+		if(chan == null) {
+			throw new IOException("Packet " + packet.getClass().getSimpleName() + " has no plugin message channel (V5 packets need the injected channel)");
+		}
 		int j = buf.writerIndex();
 		if(len != 0 && j != len && j + 1 != len) {
 			logger.warn("Packet {} was expected to be {} bytes but was serialized to {} bytes!",
