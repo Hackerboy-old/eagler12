@@ -266,6 +266,20 @@ public class TileEntityHopper extends TileEntityLockableLoot implements IHopper,
 		return true;
 	}
 
+	/**
+	 * BetterFps: dropped items can only be inside the capture area when the block
+	 * above is not a full block
+	 */
+	private static boolean canPickupItems(IHopper hopper) {
+		if (!(hopper instanceof TileEntityHopper)) {
+			return true;
+		}
+		net.minecraft.block.state.IBlockState above = hopper.getWorld().getBlockState(
+				new BlockPos(MathHelper.floor(hopper.getXPos()), MathHelper.floor(hopper.getYPos()) + 1,
+						MathHelper.floor(hopper.getZPos())));
+		return !above.isOpaqueCube() && !above.isFullCube();
+	}
+
 	public static boolean captureDroppedItems(IHopper hopper) {
 		IInventory iinventory = getHopperInventory(hopper);
 
@@ -294,7 +308,7 @@ public class TileEntityHopper extends TileEntityLockableLoot implements IHopper,
 					}
 				}
 			}
-		} else {
+		} else if (!net.minecraft.util.BetterFps.fastHopper || canPickupItems(hopper)) {
 			for (EntityItem entityitem : getCaptureItems(hopper.getWorld(), hopper.getXPos(), hopper.getYPos(),
 					hopper.getZPos())) {
 				if (putDropInInventoryAllSlots((IInventory) null, hopper, entityitem)) {

@@ -97,6 +97,12 @@ public class TileEntityBeaconRenderer extends TileEntitySpecialRenderer<TileEnti
 		bufferbuilder.pos(x + d4, y + (double) yOffset, z + d5).tex(0.0D, d14).color(f, f1, f2, 1.0F).endVertex();
 		bufferbuilder.pos(x + d4, y + (double) i, z + d5).tex(0.0D, d15).color(f, f1, f2, 1.0F).endVertex();
 		tessellator.draw();
+		if (net.minecraft.util.BetterFps.fastBeaconBeam) {
+			// BetterFps: skip the translucent glow pass
+			GlStateManager.enableLighting();
+			GlStateManager.enableTexture2D();
+			return;
+		}
 		GlStateManager.enableBlend();
 		GlStateManager.tryBlendFuncSeparate(RealOpenGLEnums.GL_SRC_ALPHA, RealOpenGLEnums.GL_ONE_MINUS_SRC_ALPHA,
 				RealOpenGLEnums.GL_ONE, RealOpenGLEnums.GL_ZERO);

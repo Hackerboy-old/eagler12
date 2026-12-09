@@ -10,7 +10,12 @@ public class MathHelper {
 	 * A table of sin values computed from 0 (inclusive) to 2*pi (exclusive), with
 	 * steps of 2*PI / 65536.
 	 */
-	private static final float[] SIN_TABLE = new float[65536];
+	// BetterFps "Rivens half" lookup: 4096 steps per turn, stored as half a table (8 KB)
+	private static final int BF_SIN_MASK = 4095;
+	private static final int BF_SIN_MASK2 = BF_SIN_MASK >> 1;
+	private static final float BF_RAD_TO_INDEX = 4096.0F / (float) (Math.PI * 2.0D);
+	private static final float BF_SIN_TO_COS = (float) (Math.PI * 0.5D);
+	private static final float[] BF_SIN_HALF = new float[2048];
 	private static final EaglercraftRandom RANDOM = new EaglercraftRandom();
 
 	/**
@@ -31,14 +36,16 @@ public class MathHelper {
 	 * sin looked up in a table
 	 */
 	public static float sin(float value) {
-		return SIN_TABLE[(int) (value * 10430.378F) & 65535];
+		int index1 = (int) (value * BF_RAD_TO_INDEX) & BF_SIN_MASK;
+		int index2 = index1 & BF_SIN_MASK2;
+		return index1 == index2 ? BF_SIN_HALF[index2] : -BF_SIN_HALF[index2];
 	}
 
 	/**
 	 * cos looked up in the sin table with the appropriate offset
 	 */
 	public static float cos(float value) {
-		return SIN_TABLE[(int) (value * 10430.378F + 16384.0F) & 65535];
+		return sin(value + BF_SIN_TO_COS);
 	}
 
 	public static float sqrt(float value) {
@@ -548,8 +555,17 @@ public class MathHelper {
 	}
 
 	static {
-		for (int i = 0; i < 65536; ++i) {
-			SIN_TABLE[i] = (float) Math.sin((double) i * 3.14159265358979323846 * 2.0D / 65536.0D);
+		float radFull = (float) (Math.PI * 2.0D);
+		for (int i = 0; i < 2048; ++i) {
+			BF_SIN_HALF[i] = (float) Math.sin((i + Math.min(1, i % 1024) * 0.5D) / 4096.0D * radFull);
+		}
+		// exact values for looking straight up (fixes elytra / getLook)
+		float[] hardcodedAngles = { 90 * 0.017453292F, 90 * 0.017453292F + BF_SIN_TO_COS };
+		for (float angle : hardcodedAngles) {
+			int index1 = (int) (angle * BF_RAD_TO_INDEX) & BF_SIN_MASK;
+			int index2 = index1 & BF_SIN_MASK2;
+			int mul = index1 == index2 ? 1 : -1;
+			BF_SIN_HALF[index2] = (float) (Math.sin(angle) / mul);
 		}
 
 		MULTIPLY_DE_BRUIJN_BIT_POSITION = new int[] { 0, 1, 28, 2, 29, 14, 24, 3, 30, 22, 20, 15, 25, 17, 4, 8, 31, 27,

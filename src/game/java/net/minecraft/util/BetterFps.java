@@ -1,0 +1,14 @@
+package net.minecraft.util;
+
+/**
+ * Switches for the optimizations ported from BetterFps (by Guilherme Chaguri).
+ */
+public class BetterFps {
+
+	/** Skip the translucent glow pass of beacon beams */
+	public static boolean fastBeaconBeam = true;
+
+	/** Hoppers skip the dropped-item search when the block above is a full block */
+	public static boolean fastHopper = true;
+
+}
