@@ -294,7 +294,15 @@ public class PlatformOpenGL {
 	}
 	
 	public static final IShaderGL _wglCreateShader(int type) {
-		return new OpenGLObjects.ShaderGL(ctx.createShader(type));
+		org.teavm.jso.webgl.WebGLShader shader = ctx.createShader(type);
+		if (shader == null) {
+			if (PlatformInput.contextLost()) {
+				throw new ContextLostError();
+			} else {
+				throw new Error("createShader returned null and the context is not lost");
+			}
+		}
+		return new OpenGLObjects.ShaderGL(shader);
 	}
 	
 	public static final IFramebufferGL _wglCreateFramebuffer() {
