@@ -174,6 +174,12 @@ public class EntityItem extends Entity {
 	 * Looks for other itemstacks nearby and tries to stack them together
 	 */
 	private void searchForOtherItemsNearby() {
+		// a full stack can never merge with anything, so skip the entity search
+		ItemStack own = this.getEntityItem();
+		if (own.func_190916_E() >= own.getMaxStackSize()) {
+			return;
+		}
+
 		for (EntityItem entityitem : this.world.getEntitiesWithinAABB(EntityItem.class,
 				this.getEntityBoundingBox().expand(0.5D, 0.0D, 0.5D))) {
 			this.combineItems(entityitem);
