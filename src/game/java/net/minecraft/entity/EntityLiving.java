@@ -706,10 +706,14 @@ public abstract class EntityLiving extends EntityLivingBase {
 		++this.entityAge;
 		this.despawnEntity();
 		this.senses.clearSensingCache();
-		this.targetTasks.onUpdateTasks();
-		this.tasks.onUpdateTasks();
+		if (this.shouldRunFullAI()) {
+			this.targetTasks.onUpdateTasks();
+			this.tasks.onUpdateTasks();
+		}
 		this.navigator.onUpdateNavigation();
-		this.updateAITasks();
+		if (this.aiSkipCooldown <= 0 || (this.entityAge & 1) == 0) {
+			this.updateAITasks();
+		}
 
 		if (this.isRiding() && this.getRidingEntity() instanceof EntityLiving) {
 			EntityLiving entityliving = (EntityLiving) this.getRidingEntity();
@@ -720,6 +724,26 @@ public abstract class EntityLiving extends EntityLivingBase {
 		this.moveHelper.onUpdateMoveHelper();
 		this.lookHelper.onUpdateLook();
 		this.jumpHelper.doJump();
+	}
+
+	// "AI improvements": mobs that are far away from every player and are idle only
+	// run their goal selectors every other tick, which roughly halves their AI cost
+	private int aiDistanceCheckTimer = 0;
+	private boolean aiFarFromPlayers = false;
+	private int aiSkipCooldown = 0;
+
+	private boolean shouldRunFullAI() {
+		if (this.world.isRemote) {
+			return true;
+		}
+		if (--this.aiDistanceCheckTimer <= 0) {
+			this.aiDistanceCheckTimer = 20 + this.rand.nextInt(10);
+			this.aiFarFromPlayers = this.world.getClosestPlayerToEntity(this, 48.0D) == null;
+		}
+		boolean idle = this.aiFarFromPlayers && this.getAttackTarget() == null && !this.isRiding()
+				&& !this.isBeingRidden() && !this.getLeashed() && this.hurtTime <= 0;
+		this.aiSkipCooldown = idle ? 1 : 0;
+		return !idle || (this.entityAge & 1) == 0;
 	}
 
 	protected void updateAITasks() {
