@@ -295,6 +295,7 @@
         return dylinkInfo;
     }
     function coreImports(imports, context) {
+        const asyncCallbackQueue = [];
         const finalizationRegistry = new FinalizationRegistry(heldValue => {
             if (context.killedWithCode !== null) {
                 return;
@@ -302,7 +303,7 @@
             const ref = heldValue.ref.deref();
             const report = context.exports["teavm.reportGarbageCollectedValue"];
             if (ref !== void 0 && typeof report !== "undefined") {
-                report(heldValue.queue, ref);
+                asyncCallbackQueue.push(() => report(heldValue.queue, ref));
             }
         });
         const referenceRegistry = new FinalizationRegistry(token => {
@@ -314,10 +315,18 @@
             }
             const report = context.exports?.["teavm.reportGarbageCollectedString"];
             if (typeof report === "function") {
-                report(heldValue);
+                asyncCallbackQueue.push(() => report(heldValue));
             }
         });
         imports.teavm = {
+            pollAsyncCallbacks() {
+                while (asyncCallbackQueue.length > 0) {
+                    const fn = asyncCallbackQueue.shift();
+                    if (context.killedWithCode === null) {
+                        fn();
+                    }
+                }
+            },
             createWeakRef(value, ref, queue) {
                 const weakRef = new WeakRef(value);
                 if (queue !== null) {
@@ -559,6 +568,7 @@
                 `}\n`)(c);
         }
         imports.teavmJso = {
+            charAt: (s, index) => s.charCodeAt(index),
             stringBuiltinsSupported: () => stringBuiltins,
             isUndefined: (o) => typeof o === "undefined",
             emptyArray: () => [],

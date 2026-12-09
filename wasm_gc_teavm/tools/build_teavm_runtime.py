@@ -60,6 +60,35 @@ rep("""    module: WebAssembly.Module;
     killedWithCode: number | null;
 }""")
 
+# Eaglercraft: finalization callbacks are queued and run when the game loop calls teavm.pollAsyncCallbacks
+# (PlatformRuntime imports it) instead of running Java code from an arbitrary FinalizationRegistry callback
+rep("""function coreImports(imports: Record<string, unknown>, context: Context): void {
+""", """function coreImports(imports: Record<string, unknown>, context: Context): void {
+    const asyncCallbackQueue: Array<() => void> = [];
+""")
+rep("""            (report as Function)(heldValue.queue, ref);""", """            asyncCallbackQueue.push(() => (report as Function)(heldValue.queue, ref));""")
+rep("""            (report as Function)(heldValue);
+        }
+    });
+    imports.teavm = {""", """            asyncCallbackQueue.push(() => (report as Function)(heldValue));
+        }
+    });
+    imports.teavm = {
+        pollAsyncCallbacks() {
+            while (asyncCallbackQueue.length > 0) {
+                const fn = asyncCallbackQueue.shift()!;
+                if (context.killedWithCode === null) {
+                    fn();
+                }
+            }
+        },""")
+
+# Eaglercraft: BetterJSStringConverter imports teavmJso.charAt, which upstream no longer provides
+rep("""    imports.teavmJso = {
+""", """    imports.teavmJso = {
+        charAt: (s: string, index: number) => s.charCodeAt(index),
+""")
+
 src = re.sub(r"^export ", "", src, flags=re.M)
 src = src.replace("import('node:fs/promises')", "Promise.resolve(null as any)")
 src += '\n(globalThis as any)["TeaVM"] = (globalThis as any)["TeaVM"] || {};\n'
