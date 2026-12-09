@@ -5,7 +5,7 @@ import org.teavm.gradle.api.WasmDebugInfoLevel
 plugins {
     id "java"
     id "eclipse"
-    id "org.teavm" version "0.12.1-EAGLER-R3"
+    id "org.teavm" version "0.17.1"
 }
 
 sourceSets {
@@ -23,14 +23,11 @@ sourceSets {
 }
 
 repositories {
-    maven {
-        url = uri("https://eaglercraft-teavm-fork.github.io/maven/")
-    }
     mavenCentral()
 }
 
 dependencies {
-    compileOnly "org.teavm:teavm-core:0.12.1-EAGLER-R3" // workaround for a few hacks
+    compileOnly "org.teavm:teavm-core:0.17.1" // workaround for a few hacks
 }
 
 def folder = "javascript"
@@ -49,8 +46,7 @@ teavm.wasmGC {
     debugInformation = true
     debugInfoLocation = WasmDebugInfoLocation.EXTERNAL;
     debugInfoLevel = WasmDebugInfoLevel.DEOBFUSCATION;
-    // r3: directMallocSupport/minHeapSize/maxHeapSize were replaced by direct buffer limits (in MB)
+    // minimum size of the direct buffer area in MB (maxDirectBuffersSize is deprecated upstream)
     minDirectBuffersSize = 32
-    maxDirectBuffersSize = 512
     disassembly = true
 }
