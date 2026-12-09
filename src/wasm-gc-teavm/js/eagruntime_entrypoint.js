@@ -43,14 +43,28 @@ async function entryPoint() {
 
 		eagInfo("Loading EaglercraftX WASM GC binary...");
 
-		const teavm = await wasmGC.load(classesWASM, {
-			stackDeobfuscator: {
-				enabled: true,
-				path: classesDeobfWASM,
-				infoLocation: "external",
-				externalInfoPath: classesTEADBGURL
+		/** @type {WebAssembly.Memory} */
+		let wasmMemoryRef = null;
+
+		// the TeaVM runtime is compiled separately (teavm_runtime_upstream.js) and is not renamed by Closure,
+		// so every property it reads or writes must be accessed by string key here
+		const teavm = await self["TeaVM"]["wasmGC"]["load"](classesWASM, {
+			"stackDeobfuscator": {
+				"enabled": true,
+				"path": classesDeobfWASM,
+				"infoLocation": "external",
+				"externalInfoPath": classesTEADBGURL
 			},
-			installImports: function(/** {Object} */ importObj) {
+			"noAutoImports": true,
+			"memory": {
+				"onResize": function() {
+					if(wasmMemoryRef) {
+						handleMemoryResized(wasmMemoryRef);
+					}
+				}
+			},
+			"installImports": function(/** {Object} */ importObj) {
+				wasmMemoryRef = /** @type {WebAssembly.Memory} */ (importObj["env"]["memory"]);
 				importObj[WASMGCBufferAllocatorName] = eagruntimeImpl.WASMGCBufferAllocator;
 				importObj[platfApplicationName] = eagruntimeImpl.platformApplication;
 				importObj[platfAssetsName] = eagruntimeImpl.platformAssets;
@@ -66,25 +80,22 @@ async function entryPoint() {
 				importObj[platfWebViewName] = eagruntimeImpl.platformWebView;
 				importObj[clientPlatfSPName] = eagruntimeImpl.clientPlatformSingleplayer;
 				importObj[serverPlatfSPName] = eagruntimeImpl.serverPlatformSingleplayer;
-				importObj["teavm"]["notifyHeapResized"] = function() {
-					handleMemoryResized(teavm.exports.memory);
-				};
 			}
 		});
 
-		classesWASMModule = teavm.modules.classes;
-		classesDeobfWASMModule = teavm.modules.deobfuscator;
-		classesTEADBG = teavm.exports.debugInfo;
+		classesWASMModule = teavm["modules"]["classes"];
+		classesDeobfWASMModule = teavm["modules"]["deobfuscator"];
+		classesTEADBG = teavm["exports"]["debugInfo"];
 
-		handleMemoryResized(teavm.exports.memory);
-		deobfuscatorFunc = /** @type {function(Array<number>):Array<Object>|null} */ (teavm.exports["deobfuscator"]);
+		handleMemoryResized(teavm["exports"]["memory"]);
+		deobfuscatorFunc = /** @type {function(Array<number>):Array<Object>|null} */ (teavm["exports"]["deobfuscator"]);
 
 		eagInfo("Calling entry point with args: {}", JSON.stringify(args));
 
 		try {
-			await WebAssembly.promising(teavm.exports["main"]["__impl"])(args);
+			await WebAssembly.promising(teavm["exports"]["main"]["__impl"])(args);
 		}catch(ex) {
-			teavm.exports["main"]["__rethrow"](ex);
+			teavm["exports"]["main"]["__rethrow"](ex);
 		}finally {
 			eagWarn("Main function has returned!");
 		}

@@ -9,9 +9,7 @@
 
 pluginManagement {
     repositories {
-        maven {
-            url = uri("https://eaglercraft-teavm-fork.github.io/maven/")
-        }
+        gradlePluginPortal()
         mavenCentral()
     }
 }
