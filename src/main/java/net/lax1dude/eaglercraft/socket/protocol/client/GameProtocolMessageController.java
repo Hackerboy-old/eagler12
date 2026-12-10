@@ -1,6 +1,7 @@
 package net.lax1dude.eaglercraft.socket.protocol.client;
 
 import java.io.IOException;
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.LinkedList;
 import java.util.List;
@@ -38,6 +39,12 @@ import net.minecraft.network.PacketBuffer;
  */
 public class GameProtocolMessageController {
 
+	/** Sends raw websocket binary frames, used by the injected (V5) channel */
+	public interface IBinarySendFunction {
+		void sendBinaryFrame(byte[] contents);
+	}
+
+
 	private static final Logger logger = LogManager.getLogger("GameProtocolMessageController");
 
 	public final GamePluginMessageProtocol protocol;
@@ -50,6 +57,15 @@ public class GameProtocolMessageController {
 	private final List<PacketBuffer> sendQueueV4;
 	private final boolean noDelay;
 
+	// V5: packets are injected into the connection as raw binary frames starting with 0xEE
+	private final IBinarySendFunction binarySend;
+	private final net.lax1dude.eaglercraft.socket.protocol.util.ReusableByteArrayInputStream byteInputStreamSingleton = new net.lax1dude.eaglercraft.socket.protocol.util.ReusableByteArrayInputStream();
+	private final net.lax1dude.eaglercraft.socket.protocol.util.ReusableByteArrayOutputStream byteOutputStreamSingleton = new net.lax1dude.eaglercraft.socket.protocol.util.ReusableByteArrayOutputStream();
+	private final net.lax1dude.eaglercraft.socket.protocol.util.SimpleInputBufferImpl injectedInput = new net.lax1dude.eaglercraft.socket.protocol.util.SimpleInputBufferImpl(byteInputStreamSingleton);
+	private final net.lax1dude.eaglercraft.socket.protocol.util.SimpleOutputBufferImpl injectedOutput = new net.lax1dude.eaglercraft.socket.protocol.util.SimpleOutputBufferImpl(byteOutputStreamSingleton);
+	private List<GameMessagePacket> sendQueueV5;
+	private int maxMultiPacket = 64;
+
 	public GameProtocolMessageController(GamePluginMessageProtocol protocol, int sendDirection, GameMessageHandler handler,
 			IPluginMessageSendFunction sendCallback) {
 		this.protocol = protocol;
@@ -57,8 +73,138 @@ public class GameProtocolMessageController {
 		this.receiveDirection = GamePluginMessageConstants.oppositeDirection(sendDirection);
 		this.handler = handler;
 		this.sendFunction = sendCallback;
+		this.binarySend = null;
 		this.noDelay = protocol.ver < 4 || EagRuntime.getConfiguration().isEaglerNoDelay();
 		this.sendQueueV4 = !noDelay ? new LinkedList<>() : null;
+	}
+
+	/** Creates a V5 controller that sends and receives packets as injected binary frames */
+	public GameProtocolMessageController(GamePluginMessageProtocol protocol, int sendDirection, GameMessageHandler handler,
+			IBinarySendFunction binarySend) {
+		this.protocol = protocol;
+		this.sendDirection = sendDirection;
+		this.receiveDirection = GamePluginMessageConstants.oppositeDirection(sendDirection);
+		this.handler = handler;
+		this.sendFunction = null;
+		this.binarySend = binarySend;
+		this.noDelay = EagRuntime.getConfiguration().isEaglerNoDelay();
+		this.sendQueueV4 = null;
+		this.sendQueueV5 = !noDelay ? new ArrayList<>() : null;
+	}
+
+	public boolean isInjected() {
+		return binarySend != null;
+	}
+
+	public void setMaxMultiPacket(int max) {
+		this.maxMultiPacket = max;
+	}
+
+	private void handleDecoded(GameMessagePacket pkt) {
+		try {
+			pkt.handlePacket(handler);
+		}catch(Throwable t) {
+			logger.error("Failed to handle packet {} in direction {} using handler {}!", pkt.getClass().getSimpleName(),
+					GamePluginMessageConstants.getDirectionString(receiveDirection), handler);
+			logger.error(t);
+		}
+	}
+
+	/**
+	 * Handles a raw binary frame, returns true if the frame was an injected packet (0xEE) and was consumed
+	 */
+	public boolean handleInjectedFrame(byte[] data, int offset) throws IOException {
+		if(binarySend == null || data.length - offset <= 1 || data[offset] != (byte) 0xEE) {
+			return false;
+		}
+		GameMessagePacket pkt;
+		byteInputStreamSingleton.feedBuffer(data, offset);
+		injectedInput.readByte();
+		if(data[offset + 1] == (byte) 0xFF) {
+			if(injectedInput.available() > 32768) {
+				throw new IOException("Impossible large multi-packet received: " + injectedInput.available());
+			}
+			injectedInput.readByte();
+			int count = injectedInput.readVarInt();
+			for(int i = 0, j, k; i < count; ++i) {
+				j = injectedInput.readVarInt();
+				injectedInput.setToByteArrayReturns(j - 1);
+				k = byteInputStreamSingleton.getReaderIndex() + j;
+				if(j < 0 || j > injectedInput.available()) {
+					throw new IOException("Packet fragment is too long: " + j + " > " + injectedInput.available());
+				}
+				pkt = protocol.readPacketV5(receiveDirection, injectedInput);
+				if(byteInputStreamSingleton.getReaderIndex() != k) {
+					throw new IOException("Packet fragment was the wrong length: " + (j + byteInputStreamSingleton.getReaderIndex() - k) + " != " + j);
+				}
+				handleDecoded(pkt);
+			}
+			if(injectedInput.available() > 0) {
+				throw new IOException("Leftover data after reading multi-packet! (" + injectedInput.available() + " bytes)");
+			}
+			return true;
+		}
+		injectedInput.setToByteArrayReturns(data.length - offset - 2);
+		pkt = protocol.readPacketV5(receiveDirection, injectedInput);
+		if(byteInputStreamSingleton.available() != 0) {
+			throw new IOException("Packet was the wrong length: " + pkt.getClass().getSimpleName());
+		}
+		handleDecoded(pkt);
+		return true;
+	}
+
+	private byte[] serializeV5(GameMessagePacket packet) throws IOException {
+		int len = packet.length() + 2;
+		byteOutputStreamSingleton.feedBuffer(len == 1 ? new byte[64] : new byte[len]);
+		byteOutputStreamSingleton.write(0xEE);
+		protocol.writePacketV5(sendDirection, injectedOutput, packet);
+		byte[] data = byteOutputStreamSingleton.returnBuffer();
+		byteOutputStreamSingleton.feedBuffer(null);
+		if(len != 1 && data.length != len) {
+			logger.warn("Packet {} was the wrong length after serialization, {} != {}", packet.getClass().getSimpleName(),
+					data.length, len);
+		}
+		return data;
+	}
+
+	private void flushV5() throws IOException {
+		int total = sendQueueV5.size();
+		byte[][] buffer = new byte[total][];
+		for(int i = 0; i < total; ++i) {
+			buffer[i] = serializeV5(sendQueueV5.get(i));
+		}
+		byte[] dat;
+		int start = 0;
+		int i, j, sendCount, totalLen, lastLen;
+		while(total > start) {
+			sendCount = 0;
+			totalLen = 0;
+			do {
+				i = buffer[start + sendCount].length - 1;
+				lastLen = GamePacketOutputBuffer.getVarIntSize(i) + i;
+				totalLen += lastLen;
+				++sendCount;
+			}while(totalLen < 32760 && sendCount < total - start && sendCount < maxMultiPacket);
+			if(totalLen >= 32760) {
+				--sendCount;
+				totalLen -= lastLen;
+			}
+			if(sendCount <= 1) {
+				binarySend.sendBinaryFrame(buffer[start++]);
+				continue;
+			}
+			byteOutputStreamSingleton.feedBuffer(new byte[2 + totalLen + GamePacketOutputBuffer.getVarIntSize(sendCount)]);
+			injectedOutput.writeShort(0xEEFF);
+			injectedOutput.writeVarInt(sendCount);
+			for(j = 0; j < sendCount; ++j) {
+				dat = buffer[start++];
+				i = dat.length - 1;
+				injectedOutput.writeVarInt(i);
+				injectedOutput.write(dat, 1, i);
+			}
+			binarySend.sendBinaryFrame(byteOutputStreamSingleton.returnBuffer());
+			byteOutputStreamSingleton.feedBuffer(null);
+		}
 	}
 
 	public boolean handlePacket(String channel, PacketBuffer data) throws IOException {
@@ -119,6 +265,14 @@ public class GameProtocolMessageController {
 	}
 
 	public void sendPacket(GameMessagePacket packet) throws IOException {
+		if(binarySend != null) {
+			if(sendQueueV5 != null) {
+				sendQueueV5.add(packet);
+			}else {
+				binarySend.sendBinaryFrame(serializeV5(packet));
+			}
+			return;
+		}
 		int len = packet.length() + 1;
 		PacketBuffer buf = new PacketBuffer(len != 0 ? Unpooled.buffer(len) : Unpooled.buffer(64));
 		outputStream.buffer = buf;
@@ -140,6 +294,18 @@ public class GameProtocolMessageController {
 	}
 
 	public void flush() {
+		if(sendQueueV5 != null) {
+			if(!sendQueueV5.isEmpty()) {
+				try {
+					flushV5();
+				}catch(IOException ex) {
+					throw new RuntimeException("Failed to serialize packet multi-packet!", ex);
+				}finally {
+					sendQueueV5.clear();
+				}
+			}
+			return;
+		}
 		if(sendQueueV4 != null) {
 			int queueLen = sendQueueV4.size();
 			PacketBuffer pkt;

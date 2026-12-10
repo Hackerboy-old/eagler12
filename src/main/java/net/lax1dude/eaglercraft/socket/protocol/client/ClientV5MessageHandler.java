@@ -79,7 +79,13 @@ public class ClientV5MessageHandler extends ClientV4MessageHandler {
 	}
 
 	public void handleServer(SPacketClientStateFlagV5EAG packet) {
-		// state flags are not used by this client yet
+		if (packet.uuidMost == 0x877BC5F5A2154DDBL && packet.uuidLeast == 0xB493BE790A763E90L) {
+			// SET_MAX_MULTI_PACKET
+			GameProtocolMessageController controller = netHandler.getEaglerMessageController();
+			if (controller != null) {
+				controller.setMaxMultiPacket(Math.max(1, packet.state));
+			}
+		}
 	}
 
 	public void handleServer(SPacketDisplayWebViewURLV5EAG packet) {

@@ -177,12 +177,25 @@ public class GuiConnecting extends GuiScreen {
 							NetHandlerPlayClient netHandler = new NetHandlerPlayClient(this.mc, previousGuiScreen,
 									this.networkManager, this.mc.getSession().getProfile());
 							this.networkManager.setNetHandler(netHandler);
-							netHandler.setEaglerMessageController(new GameProtocolMessageController(
-									GamePluginMessageProtocol.getByVersion(ConnectionHandshake.protocolVersion),
-									GamePluginMessageConstants.CLIENT_TO_SERVER,
-									GameProtocolMessageController
-											.createClientHandler(ConnectionHandshake.protocolVersion, netHandler),
-									(ch, msg) -> netHandler.sendPacket(new CPacketCustomPayload(ch, msg))));
+							if (ConnectionHandshake.protocolVersion >= 5
+									&& this.networkManager instanceof WebSocketNetworkManager) {
+								final WebSocketNetworkManager wsManager = (WebSocketNetworkManager) this.networkManager;
+								GameProtocolMessageController injected = new GameProtocolMessageController(
+										GamePluginMessageProtocol.getByVersion(ConnectionHandshake.protocolVersion),
+										GamePluginMessageConstants.CLIENT_TO_SERVER,
+										GameProtocolMessageController.createClientHandler(
+												ConnectionHandshake.protocolVersion, netHandler),
+										wsManager::injectRawFrame);
+								wsManager.setInjectedMessageController(injected);
+								netHandler.setEaglerMessageController(injected);
+							} else {
+								netHandler.setEaglerMessageController(new GameProtocolMessageController(
+										GamePluginMessageProtocol.getByVersion(ConnectionHandshake.protocolVersion),
+										GamePluginMessageConstants.CLIENT_TO_SERVER,
+										GameProtocolMessageController.createClientHandler(
+												ConnectionHandshake.protocolVersion, netHandler),
+										(ch, msg) -> netHandler.sendPacket(new CPacketCustomPayload(ch, msg))));
+							}
 						} else {
 							if (mc.currentScreen == this) {
 								checkRatelimit();

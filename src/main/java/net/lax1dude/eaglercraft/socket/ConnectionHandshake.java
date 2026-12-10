@@ -97,12 +97,11 @@ public class ConnectionHandshake {
 			
 			d.writeByte(2); // legacy protocol version
 			
-			// V5 is not advertised: it needs the injected 0xEE binary frame channel,
-			// which this client does not implement yet (V5 packets have no plugin channel)
-			d.writeShort(3); // supported eagler protocols count
+			d.writeShort(4); // supported eagler protocols count
 			d.writeShort(protocolV2); // client supports v2
 			d.writeShort(protocolV3); // client supports v3
 			d.writeShort(protocolV4); // client supports v4
+			d.writeShort(protocolV5); // client supports v5 (injected binary frame channel)
 
 			d.writeShort(1); // supported game protocols count
 			d.writeShort(340); // client supports 1.12 protocol

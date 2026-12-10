@@ -1,6 +1,7 @@
 package net.lax1dude.eaglercraft.socket;
 
 import java.io.IOException;
+import net.lax1dude.eaglercraft.socket.protocol.client.GameProtocolMessageController;
 import java.util.List;
 
 import io.netty.buffer.ByteBuf;
@@ -54,6 +55,21 @@ public class WebSocketNetworkManager extends NetworkManager {
 		clientDisconnected = true;
 	}
 
+	private GameProtocolMessageController injectedController = null;
+
+	/** Enables the V5 injected channel, binary frames starting with 0xEE are routed to the controller */
+	public void setInjectedMessageController(GameProtocolMessageController controller) {
+		this.injectedController = controller;
+	}
+
+	public void injectRawFrame(byte[] data) {
+		if(!isChannelOpen()) {
+			logger.error("Frame was injected on a closed connection");
+			return;
+		}
+		webSocketClient.send(data);
+	}
+
 	public void processReceivedPackets() throws IOException {
 		if(nethandler == null) return;
 		if(webSocketClient.availableStringFrames() > 0) {
@@ -71,6 +87,9 @@ public class WebSocketNetworkManager extends NetworkManager {
 			++debugPacketCounter;
 			try {
 				byte[] asByteArray = next.getByteArray();
+				if(injectedController != null && injectedController.handleInjectedFrame(asByteArray, 0)) {
+					continue;
+				}
 				ByteBuf nettyBuffer = Unpooled.buffer(asByteArray, asByteArray.length);
 				nettyBuffer.writerIndex(asByteArray.length);
 				PacketBuffer input = new PacketBuffer(nettyBuffer);
