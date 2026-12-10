@@ -43,6 +43,7 @@ public class SingleplayerServerController {
 
 	private static boolean isPaused = false;
 	private static boolean startServerAckPending = false;
+	private static String currentWorldFolder = null;
 	public static final SingleplayerNetworkManager localPlayerNetworkManager = new SingleplayerNetworkManager(
 			PLAYER_CHANNEL);
 
@@ -183,6 +184,7 @@ public class SingleplayerServerController {
 			WorldSettings settings) {
 		ensureReady();
 		clearTPS();
+		currentWorldFolder = folderName;
 		int difficulty = Minecraft.getMinecraft().gameSettings.difficulty.getDifficultyId();
 
 		if (settings != null) {
@@ -197,6 +199,13 @@ public class SingleplayerServerController {
 		startServerAckPending = true;
 		sendIPCPacket(new IPCPacket00StartServer(mcDataDir, folderName, worldName, EaglerProfile.getName(), difficulty,
 				viewDistance, false));
+	}
+
+	/**
+	 * Folder name of the world most recently launched by this client
+	 */
+	public static String getCurrentWorldFolder() {
+		return currentWorldFolder;
 	}
 
 	public static void clearTPS() {

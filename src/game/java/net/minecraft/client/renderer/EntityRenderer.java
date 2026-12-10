@@ -1,5 +1,8 @@
 package net.minecraft.client.renderer;
 
+import net.lax1dude.eaglercraft.internal.vfs2.VFile2;
+import net.lax1dude.eaglercraft.minecraft.WorldIconHelper;
+import net.lax1dude.eaglercraft.sp.SingleplayerServerController;
 import com.google.common.base.Predicate;
 import com.google.common.base.Predicates;
 import java.util.List;
@@ -955,12 +958,7 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
 				if (this.mc.isSingleplayer() && this.timeWorldIcon < Minecraft.getSystemTime() - 1000L) {
 					this.timeWorldIcon = Minecraft.getSystemTime();
-
-					// TODO: Add support for world icons
-//                    if (!this.mc.getIntegratedServer().isWorldIconSet())
-//                    {
-//                        this.createWorldIcon();
-//                    }
+					this.createWorldIcon();
 				}
 				final boolean b = !this.mc.gameSettings.hideGUI || this.mc.currentScreen != null;
 				if(b) {
@@ -1057,40 +1055,27 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 		}
 	}
 
+	private String worldIconDoneFor = null;
+	private int worldIconAttempts = 0;
+
+	/**
+	 * Saves a thumbnail of the world the first time it has been rendered
+	 */
 	private void createWorldIcon() {
-		// TODO: Uh, rewrite this ig
-		// bruh just use lax's image code ripped straight from eaglerX
-//        if (this.mc.renderGlobal.getRenderedChunks() > 10 && this.mc.renderGlobal.hasNoChunkUpdates() && !this.mc.getIntegratedServer().isWorldIconSet())
-//        {
-//            BufferedImage bufferedimage = ScreenShotHelper.createScreenshot(this.mc.displayWidth, this.mc.displayHeight, this.mc.getFramebuffer());
-//            int i = bufferedimage.getWidth();
-//            int j = bufferedimage.getHeight();
-//            int k = 0;
-//            int l = 0;
-//
-//            if (i > j)
-//            {
-//                k = (i - j) / 2;
-//                i = j;
-//            }
-//            else
-//            {
-//                l = (j - i) / 2;
-//            }
-//
-//            try
-//            {
-//                BufferedImage bufferedimage1 = new BufferedImage(64, 64, 1);
-//                Graphics graphics = bufferedimage1.createGraphics();
-//                graphics.drawImage(bufferedimage, 0, 0, 64, 64, k, l, k + i, l + i, (ImageObserver)null);
-//                graphics.dispose();
-//                ImageIO.write(bufferedimage1, "png", this.mc.getIntegratedServer().getWorldIconFile());
-//            }
-//            catch (IOException ioexception)
-//            {
-//                LOGGER.warn("Couldn't save auto screenshot", (Throwable)ioexception);
-//            }
-//        }
+		String folder = SingleplayerServerController.getCurrentWorldFolder();
+		if (folder == null || folder.equals(this.worldIconDoneFor) || !this.mc.isIntegratedServerRunning()) {
+			return;
+		}
+		if (this.mc.player == null || this.mc.world == null || this.mc.currentScreen != null
+				|| this.mc.renderGlobal.getRenderedChunks() <= 10) {
+			return;
+		}
+		VFile2 iconFile = this.mc.getSaveLoader().getFile(folder, "icon.png");
+		if (iconFile.exists() || WorldIconHelper.writeWorldIcon(iconFile, this.mc.displayWidth, this.mc.displayHeight)
+				|| ++this.worldIconAttempts >= 5) {
+			this.worldIconDoneFor = folder;
+			this.worldIconAttempts = 0;
+		}
 	}
 
 	private boolean isDrawBlockOutline() {
