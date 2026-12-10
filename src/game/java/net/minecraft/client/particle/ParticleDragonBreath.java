@@ -1,5 +1,6 @@
 package net.minecraft.client.particle;
 
+import net.lax1dude.eaglercraft.minecraft.IAcceleratedParticleEngine;
 import net.lax1dude.eaglercraft.opengl.WorldRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.util.math.MathHelper;
@@ -62,6 +63,14 @@ public class ParticleDragonBreath extends Particle {
 	/**
 	 * Renders the particle
 	 */
+	public boolean renderAccelerated(IAcceleratedParticleEngine accelerator, Entity entityIn, float partialTicks,
+			float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
+		this.particleScale = this.oSize * MathHelper
+				.clamp(((float) this.particleAge + partialTicks) / (float) this.particleMaxAge * 32.0F, 0.0F, 1.0F);
+		return super.renderAccelerated(accelerator, entityIn, partialTicks, rotationX, rotationZ, rotationYZ,
+				rotationXY, rotationXZ);
+	}
+
 	public void renderParticle(WorldRenderer worldRendererIn, Entity entityIn, float partialTicks, float rotationX,
 			float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
 		this.particleScale = this.oSize * MathHelper

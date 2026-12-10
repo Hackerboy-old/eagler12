@@ -1,5 +1,6 @@
 package net.minecraft.client.particle;
 
+import net.lax1dude.eaglercraft.minecraft.IAcceleratedParticleEngine;
 import java.util.List;
 import net.lax1dude.eaglercraft.EaglercraftRandom;
 import net.lax1dude.eaglercraft.opengl.WorldRenderer;
@@ -173,6 +174,38 @@ public class Particle {
 			this.motionX *= 0.699999988079071D;
 			this.motionZ *= 0.699999988079071D;
 		}
+	}
+
+	/**
+	 * Draws this particle through the instanced particle renderer. Returns false
+	 * if it can't be drawn that way, in which case renderParticle is used.
+	 */
+	public boolean renderAccelerated(IAcceleratedParticleEngine accelerator, Entity entityIn, float partialTicks,
+			float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
+		if (this.getFXLayer() == 3 || this.particleAngle != 0.0F || this.prevParticleAngle != 0.0F) {
+			return false;
+		}
+		int x;
+		int y;
+		int texSize;
+		if (this.particleTexture != null) {
+			x = this.particleTexture.getOriginX();
+			y = this.particleTexture.getOriginY();
+			texSize = Math.min(this.particleTexture.getIconWidth(), this.particleTexture.getIconHeight());
+		} else if (this.getFXLayer() == 0) {
+			x = this.particleTextureIndexX * 16;
+			y = this.particleTextureIndexY * 16;
+			texSize = 16;
+		} else {
+			return false;
+		}
+				float px = (float) (this.prevPosX + (this.posX - this.prevPosX) * (double) partialTicks - interpPosX);
+		float py = (float) (this.prevPosY + (this.posY - this.prevPosY) * (double) partialTicks - interpPosY);
+		float pz = (float) (this.prevPosZ + (this.posZ - this.prevPosZ) * (double) partialTicks - interpPosZ);
+		accelerator.drawParticle(px, py, pz, x, y, this.getBrightnessForRender(partialTicks), texSize,
+				this.particleScale * 0.1F, this.particleRed, this.particleGreen, this.particleBlue,
+				this.particleAlpha);
+		return true;
 	}
 
 	/**

@@ -1,5 +1,6 @@
 package net.minecraft.client.particle;
 
+import net.lax1dude.eaglercraft.minecraft.IAcceleratedParticleEngine;
 import net.lax1dude.eaglercraft.opengl.WorldRenderer;
 import net.lax1dude.eaglercraft.opengl.GlStateManager;
 import net.lax1dude.eaglercraft.opengl.RealOpenGLEnums;
@@ -31,6 +32,11 @@ public class ParticleFootStep extends Particle {
 	/**
 	 * Renders the particle
 	 */
+	public boolean renderAccelerated(IAcceleratedParticleEngine accelerator, Entity entityIn, float partialTicks,
+			float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
+		return false;
+	}
+
 	public void renderParticle(WorldRenderer worldRendererIn, Entity entityIn, float partialTicks, float rotationX,
 			float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
 		float f = ((float) this.footstepAge + partialTicks) / (float) this.footstepMaxAge;

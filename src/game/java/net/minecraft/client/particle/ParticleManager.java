@@ -8,6 +8,9 @@ import java.util.*;
 import net.lax1dude.eaglercraft.EaglercraftRandom;
 import net.lax1dude.eaglercraft.opengl.WorldRenderer;
 import net.lax1dude.eaglercraft.opengl.GlStateManager;
+import net.lax1dude.eaglercraft.minecraft.AcceleratedEffectRenderer;
+import net.lax1dude.eaglercraft.minecraft.IAcceleratedParticleEngine;
+import net.lax1dude.eaglercraft.opengl.EaglercraftGPU;
 import net.lax1dude.eaglercraft.opengl.RealOpenGLEnums;
 
 import javax.annotation.Nullable;
@@ -260,6 +263,11 @@ public class ParticleManager {
 	/**
 	 * Renders all current particles. Args player, partialTickTime
 	 */
+	public static final AcceleratedEffectRenderer vanillaAcceleratedParticleRenderer = new AcceleratedEffectRenderer();
+	public IAcceleratedParticleEngine acceleratedParticleRenderer = EaglercraftGPU.checkInstancingCapable()
+			? vanillaAcceleratedParticleRenderer
+			: null;
+
 	public void renderParticles(Entity entityIn, float partialTicks) {
 		this.renderParticles(entityIn, partialTicks, this.particleCamera);
 	}
@@ -294,6 +302,9 @@ public class ParticleManager {
 						GlStateManager.depthMask(true);
 					}
 
+					float texCoordWidth = 1.0F / 256.0F;
+					float texCoordHeight = 1.0F / 256.0F;
+
 					switch (i) {
 					case 0:
 					default:
@@ -301,12 +312,24 @@ public class ParticleManager {
 						break;
 					case 1:
 						this.renderer.bindTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
+						if (this.acceleratedParticleRenderer != null) {
+							TextureMap blockMap = (TextureMap) this.renderer
+									.getTexture(TextureMap.LOCATION_BLOCKS_TEXTURE);
+							texCoordWidth = 1.0F / blockMap.getWidth();
+							texCoordHeight = 1.0F / blockMap.getHeight();
+						}
 					}
 
 					GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
 					Tessellator tessellator = Tessellator.getInstance();
 					WorldRenderer bufferbuilder = tessellator.getBuffer();
 					bufferbuilder.begin(7, DefaultVertexFormats.PARTICLE_POSITION_TEX_COLOR_LMAP);
+
+					boolean legacyRenderingHasOccured = false;
+					final IAcceleratedParticleEngine accelerator = this.acceleratedParticleRenderer;
+					if (accelerator != null) {
+						accelerator.begin(partialTicks, f, f4, f1, f2, f3);
+					}
 
 					for (final Particle particle : this.fxLayers[i][j]) {
 						try {
@@ -315,7 +338,11 @@ public class ParticleManager {
 											particle.posY - particle.height, particle.posZ - particle.width,
 											particle.posX + particle.width, particle.posY + particle.height,
 											particle.posZ + particle.width)) {
-								particle.renderParticle(bufferbuilder, entityIn, partialTicks, f, f4, f1, f2, f3);
+								if (accelerator == null || !particle.renderAccelerated(accelerator, entityIn,
+										partialTicks, f, f4, f1, f2, f3)) {
+									particle.renderParticle(bufferbuilder, entityIn, partialTicks, f, f4, f1, f2, f3);
+									legacyRenderingHasOccured = true;
+								}
 							}
 						} catch (Throwable throwable) {
 							CrashReport crashreport = CrashReport.makeCrashReport(throwable, "Rendering Particle");
@@ -341,7 +368,15 @@ public class ParticleManager {
 						}
 					}
 
-					tessellator.draw();
+					if (legacyRenderingHasOccured) {
+						tessellator.draw();
+					} else {
+						bufferbuilder.finishDrawing();
+					}
+
+					if (accelerator != null) {
+						accelerator.draw(texCoordWidth, texCoordHeight);
+					}
 				}
 			}
 		}

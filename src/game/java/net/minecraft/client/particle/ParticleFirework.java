@@ -1,5 +1,6 @@
 package net.minecraft.client.particle;
 
+import net.lax1dude.eaglercraft.minecraft.IAcceleratedParticleEngine;
 import javax.annotation.Nullable;
 
 import net.lax1dude.eaglercraft.opengl.WorldRenderer;
@@ -29,6 +30,11 @@ public class ParticleFirework {
 		protected Overlay(World p_i46466_1_, double p_i46466_2_, double p_i46466_4_, double p_i46466_6_) {
 			super(p_i46466_1_, p_i46466_2_, p_i46466_4_, p_i46466_6_);
 			this.particleMaxAge = 4;
+		}
+
+		public boolean renderAccelerated(IAcceleratedParticleEngine accelerator, Entity entityIn, float partialTicks,
+				float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
+			return false;
 		}
 
 		public void renderParticle(WorldRenderer worldRendererIn, Entity entityIn, float partialTicks, float rotationX,
@@ -105,6 +111,11 @@ public class ParticleFirework {
 			return true;
 		}
 
+		public boolean renderAccelerated(IAcceleratedParticleEngine accelerator, Entity entityIn, float partialTicks,
+				float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
+			return false;
+		}
+
 		public void renderParticle(WorldRenderer worldRendererIn, Entity entityIn, float partialTicks, float rotationX,
 				float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
 			if (!this.twinkle || this.particleAge < this.particleMaxAge / 3
@@ -173,6 +184,11 @@ public class ParticleFirework {
 					}
 				}
 			}
+		}
+
+		public boolean renderAccelerated(IAcceleratedParticleEngine accelerator, Entity entityIn, float partialTicks,
+				float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
+			return false;
 		}
 
 		public void renderParticle(WorldRenderer worldRendererIn, Entity entityIn, float partialTicks, float rotationX,

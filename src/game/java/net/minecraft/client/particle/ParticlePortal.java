@@ -1,5 +1,6 @@
 package net.minecraft.client.particle;
 
+import net.lax1dude.eaglercraft.minecraft.IAcceleratedParticleEngine;
 import net.lax1dude.eaglercraft.opengl.WorldRenderer;
 import net.minecraft.entity.Entity;
 import net.minecraft.world.World;
@@ -40,6 +41,17 @@ public class ParticlePortal extends Particle {
 	/**
 	 * Renders the particle
 	 */
+	public boolean renderAccelerated(IAcceleratedParticleEngine accelerator, Entity entityIn, float partialTicks,
+			float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
+		float f = ((float) this.particleAge + partialTicks) / (float) this.particleMaxAge;
+		f = 1.0F - f;
+		f = f * f;
+		f = 1.0F - f;
+		this.particleScale = this.portalParticleScale * f;
+		return super.renderAccelerated(accelerator, entityIn, partialTicks, rotationX, rotationZ, rotationYZ,
+				rotationXY, rotationXZ);
+	}
+
 	public void renderParticle(WorldRenderer worldRendererIn, Entity entityIn, float partialTicks, float rotationX,
 			float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
 		float f = ((float) this.particleAge + partialTicks) / (float) this.particleMaxAge;

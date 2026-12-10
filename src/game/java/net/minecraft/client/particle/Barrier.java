@@ -1,5 +1,6 @@
 package net.minecraft.client.particle;
 
+import net.lax1dude.eaglercraft.minecraft.IAcceleratedParticleEngine;
 import net.lax1dude.eaglercraft.opengl.WorldRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.entity.Entity;
@@ -29,6 +30,18 @@ public class Barrier extends Particle {
 	 */
 	public int getFXLayer() {
 		return 1;
+	}
+
+	public boolean renderAccelerated(IAcceleratedParticleEngine accelerator, Entity entityIn, float partialTicks,
+			float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
+				float px = (float) (this.prevPosX + (this.posX - this.prevPosX) * (double) partialTicks - interpPosX);
+		float py = (float) (this.prevPosY + (this.posY - this.prevPosY) * (double) partialTicks - interpPosY);
+		float pz = (float) (this.prevPosZ + (this.posZ - this.prevPosZ) * (double) partialTicks - interpPosZ);
+		accelerator.drawParticle(px, py, pz, this.particleTexture.getOriginX(), this.particleTexture.getOriginY(),
+				this.getBrightnessForRender(partialTicks),
+				Math.min(this.particleTexture.getIconWidth(), this.particleTexture.getIconHeight()), 0.5F,
+				this.particleRed, this.particleGreen, this.particleBlue, 1.0F);
+		return true;
 	}
 
 	/**

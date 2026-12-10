@@ -1041,6 +1041,7 @@ public class EaglercraftGPU {
 		DrawUtils.init();
 		if(instancingCapable) {
 			InstancedFontRenderer.initialize();
+			InstancedParticleRenderer.initialize();
 		}
 		TextureCopyUtil.initialize();
 		DrawUtils.vshLocal.free();
@@ -1051,6 +1052,7 @@ public class EaglercraftGPU {
 		GLSLHeader.destroy();
 		DrawUtils.destroy();
 		InstancedFontRenderer.destroy();
+		InstancedParticleRenderer.destroy();
 		TextureCopyUtil.destroy();
 		FixedFunctionPipeline.flushCache();
 		StreamBuffer.destroyPool();

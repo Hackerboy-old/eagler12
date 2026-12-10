@@ -1,5 +1,7 @@
 package net.minecraft.client.particle;
 
+import net.lax1dude.eaglercraft.minecraft.IAcceleratedParticleEngine;
+import net.minecraft.util.math.MathHelper;
 import javax.annotation.Nullable;
 
 import net.lax1dude.eaglercraft.opengl.WorldRenderer;
@@ -70,6 +72,25 @@ public class ParticleDigging extends Particle {
 	 */
 	public int getFXLayer() {
 		return 1;
+	}
+
+	public boolean renderAccelerated(IAcceleratedParticleEngine accelerator, Entity entityIn, float partialTicks,
+			float rotationX, float rotationZ, float rotationYZ, float rotationXY, float rotationXZ) {
+		if (this.particleTexture == null) {
+			return false;
+		}
+		int w = this.particleTexture.getIconWidth();
+		int h = this.particleTexture.getIconHeight();
+		int xOffset = MathHelper.floor(w * this.particleTextureJitterX * 4.0F * 0.0625F);
+		int yOffset = MathHelper.floor(h * this.particleTextureJitterY * 4.0F * 0.0625F);
+		int texSize = Math.min(w, h) / 4;
+				float px = (float) (this.prevPosX + (this.posX - this.prevPosX) * (double) partialTicks - interpPosX);
+		float py = (float) (this.prevPosY + (this.posY - this.prevPosY) * (double) partialTicks - interpPosY);
+		float pz = (float) (this.prevPosZ + (this.posZ - this.prevPosZ) * (double) partialTicks - interpPosZ);
+		accelerator.drawParticle(px, py, pz, this.particleTexture.getOriginX() + xOffset,
+				this.particleTexture.getOriginY() + yOffset, this.getBrightnessForRender(partialTicks), texSize,
+				this.particleScale * 0.1F, this.particleRed, this.particleGreen, this.particleBlue, 1.0F);
+		return true;
 	}
 
 	/**
