@@ -10,6 +10,7 @@ import net.lax1dude.eaglercraft.cookie.GuiScreenRevokeSessionToken;
 import net.lax1dude.eaglercraft.cookie.ServerCookieDataStore;
 import net.lax1dude.eaglercraft.internal.EnumCursorType;
 import net.lax1dude.eaglercraft.sp.SingleplayerServerController;
+import net.lax1dude.eaglercraft.recording.GuiScreenRecordingNote;
 import net.lax1dude.eaglercraft.recording.GuiScreenRecordingSettings;
 import net.lax1dude.eaglercraft.recording.ScreenRecordingController;
 import net.minecraft.client.audio.PositionedSoundRecord;
@@ -218,7 +219,11 @@ public class GuiOptions extends GuiScreen {
 			}
 
 			if (button.id == 107 && ScreenRecordingController.isSupported()) {
-				this.mc.displayGuiScreen(new GuiScreenRecordingSettings(this));
+				GuiScreen screen = new GuiScreenRecordingSettings(this);
+				if (!GuiScreenRecordingNote.hasShown) {
+					screen = new GuiScreenRecordingNote(screen);
+				}
+				this.mc.displayGuiScreen(screen);
 			}
 		}
 	}
