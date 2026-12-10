@@ -16,3 +16,13 @@ desktopRuntime/filesystem/*
 desktopRuntime/crash-reports/*
 desktopRuntime/downloads/*
 desktopRuntime/screenshots/*
+
+# generated build output (rebuilt by the compile scripts, never commit)
+javascript/Eaglercraft_1.12_Offline_*.html
+javascript/assets.epk
+wasm_gc_teavm/javascript_dist/Eaglercraft_1.12.2_WASM_Offline_Download.html
+wasm_gc_teavm/javascript/classes.wasm-deobfuscator.wasm
+wasm_gc_teavm/javascript/classes.wasm
+wasm_gc_teavm/javascript/classes.wasm.teadbg
+wasm_gc_teavm/javascript/eagruntime.js
+wasm_gc_teavm/javascript/loader.js
