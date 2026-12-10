@@ -49,4 +49,6 @@ teavm.wasmGC {
     // minimum size of the direct buffer area in MB (maxDirectBuffersSize is deprecated upstream)
     minDirectBuffersSize = 32
     disassembly = true
+    // copies classes.wasm-deobfuscator.wasm (shipped inside the TeaVM jar) next to classes.wasm
+    copyRuntime = true
 }

@@ -25,3 +25,4 @@ wasm_gc_teavm/javascript/classes.wasm-deobfuscator.wasm
 wasm_gc_teavm/javascript/classes.wasm
 wasm_gc_teavm/javascript/classes.wasm.teadbg
 wasm_gc_teavm/javascript/eagruntime.js
+wasm_gc_teavm/javascript/classes.wasm-runtime*.js
