@@ -553,7 +553,7 @@
                 paramsForString[last] = "..." + paramsForString[last];
             }
             const paramsAsString = paramsForString.join(", ");
-            return new Function("rethrowJavaAsJs", "checkAlive", "fn", `return function(${paramsAsString}) {\n` +
+            const wrapped = new Function("rethrowJavaAsJs", "checkAlive", "fn", `return function(${paramsAsString}) {\n` +
                 `    checkAlive();\n` +
                 `    try {\n` +
                 `        return fn(${params.join(', ')});\n` +
@@ -561,6 +561,9 @@
                 `        rethrowJavaAsJs(e);\n` +
                 `    }\n` +
                 `};`)(rethrowJavaAsJs, checkAliveFn, fn);
+            wrapped["__impl"] = fn;
+            wrapped["__rethrow"] = rethrowJavaAsJs;
+            return wrapped;
         }
         function renameConstructor(name, c) {
             return new Function("constructor", `return function ${name}(marker, javaObject) {\n` +

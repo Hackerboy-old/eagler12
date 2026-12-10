@@ -89,6 +89,33 @@ rep("""    imports.teavmJso = {
         charAt: (s: string, index: number) => s.charCodeAt(index),
 """)
 
+# Eaglercraft: the entry point is run through WebAssembly.promising(main.__impl) and errors are
+# translated with main.__rethrow, so exported functions expose both
+rep(r"""        return new Function("rethrowJavaAsJs", "checkAlive", "fn",
+            `return function(${paramsAsString}) {\n` +
+            `    checkAlive();\n` +
+            `    try {\n` +
+            `        return fn(${params.join(', ')});\n` +
+            `    } catch (e) {\n` +
+            `        rethrowJavaAsJs(e);\n` +
+            `    }\n` +
+            `};`
+        )(rethrowJavaAsJs, checkAliveFn, fn) as Function;
+    }""", r"""        const wrapped = new Function("rethrowJavaAsJs", "checkAlive", "fn",
+            `return function(${paramsAsString}) {\n` +
+            `    checkAlive();\n` +
+            `    try {\n` +
+            `        return fn(${params.join(', ')});\n` +
+            `    } catch (e) {\n` +
+            `        rethrowJavaAsJs(e);\n` +
+            `    }\n` +
+            `};`
+        )(rethrowJavaAsJs, checkAliveFn, fn) as Function;
+        (wrapped as any)["__impl"] = fn;
+        (wrapped as any)["__rethrow"] = rethrowJavaAsJs;
+        return wrapped;
+    }""")
+
 src = re.sub(r"^export ", "", src, flags=re.M)
 src = src.replace("import('node:fs/promises')", "Promise.resolve(null as any)")
 src += '\n(globalThis as any)["TeaVM"] = (globalThis as any)["TeaVM"] || {};\n'
