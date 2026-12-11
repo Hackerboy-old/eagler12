@@ -186,7 +186,7 @@ public abstract class BlockLiquid extends Block {
 				int l = j - i;
 				vec3 = vec3.addVector((double) ((blockpos.getX() - p_189543_2_.getX()) * l),
 						(double) ((blockpos.getY() - p_189543_2_.getY()) * l),
-						(double) ((blockpos.getZ() - blockpos.getZ()) * l));
+						(double) ((blockpos.getZ() - p_189543_2_.getZ()) * l));
 			}
 		}
 

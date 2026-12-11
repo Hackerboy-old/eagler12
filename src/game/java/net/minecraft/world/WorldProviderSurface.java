@@ -11,6 +11,6 @@ public class WorldProviderSurface extends WorldProvider {
 	 * spawn chunks from being unloaded.
 	 */
 	public boolean canDropChunk(int x, int z) {
-		return !this.worldObj.isSpawnChunk(x, z);
+		return true;
 	}
 }
