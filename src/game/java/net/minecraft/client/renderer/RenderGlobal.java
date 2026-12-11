@@ -91,6 +91,7 @@ import net.minecraft.world.World;
 import net.minecraft.world.border.WorldBorder;
 import net.minecraft.world.chunk.Chunk;
 import net.optifine.Config;
+import net.optifine.CustomSky;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
@@ -1200,6 +1201,7 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 			float f16 = 1.0F - this.theWorld.getRainStrength(partialTicks);
 			GlStateManager.color(1.0F, 1.0F, 1.0F, f16);
 			GlStateManager.rotate(-90.0F, 0.0F, 1.0F, 0.0F);
+			CustomSky.renderSky(this.theWorld, this.renderEngine, partialTicks);
 			GlStateManager.rotate(this.theWorld.getCelestialAngle(partialTicks) * 360.0F, 1.0F, 0.0F, 0.0F);
 			this.renderEngine.bindTexture(SUN_TEXTURES);
 			GlStateManager.callList(glSunList);
@@ -1208,7 +1210,7 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 			GlStateManager.disableTexture2D();
 			float f15 = this.theWorld.getStarBrightness(partialTicks) * f16;
 
-			if (f15 > 0.0F) {
+			if (f15 > 0.0F && !CustomSky.hasSkyLayers(this.theWorld)) {
 				GlStateManager.color(f15, f15, f15, f15);
 
 				GlStateManager.callList(this.starGLCallList);

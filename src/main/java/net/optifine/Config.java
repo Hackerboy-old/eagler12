@@ -202,6 +202,10 @@ public class Config {
     	return gameSettings.customItemsOF;
     }
 	
+	public static boolean isCustomSky() {
+		return gameSettings.customSkyOF;
+	}
+
 	public static int getUpdatesPerFrame() {
         return gameSettings.ofChunkUpdates;
     }

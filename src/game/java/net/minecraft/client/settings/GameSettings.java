@@ -26,6 +26,7 @@ import net.lax1dude.eaglercraft.recording.EnumScreenRecordingCodec;
 import net.lax1dude.eaglercraft.recording.ScreenRecordingController;
 import net.lax1dude.eaglercraft.voice.VoiceClientController;
 import net.minecraft.client.Minecraft;
+import net.optifine.CustomSky;
 import net.minecraft.client.gui.GuiNewChat;
 //import net.minecraft.client.gui.chat.NarratorChatListener;
 import net.minecraft.client.renderer.texture.TextureMap;
@@ -198,6 +199,7 @@ public class GameSettings {
 	public boolean fog = true;
 	
 	public boolean customItemsOF = true;
+	public boolean customSkyOF = true;
 	public int biomeBlendRadius = 1;
 	public boolean particleCulling = true;
 	public boolean videoSettingsWarningDismissed = false;
@@ -514,6 +516,11 @@ public class GameSettings {
 			this.fog = !this.fog;
 		}
 		
+		if (settingsOption == GameSettings.Options.OF_CUSTOM_SKIES) {
+			this.customSkyOF = !this.customSkyOF;
+			CustomSky.update();
+		}
+
 		if (settingsOption == GameSettings.Options.OF_CUSTOM_ITEMS) {
 			this.customItemsOF = !this.customItemsOF;
 			this.mc.renderGlobal.loadRenderers();
@@ -601,6 +608,8 @@ public class GameSettings {
 			return this.fog;
 		case OF_CUSTOM_ITEMS:
 			return this.customItemsOF;
+		case OF_CUSTOM_SKIES:
+			return this.customSkyOF;
 		case PARTICLE_CULLING:
 			return this.particleCulling;
 		default:
@@ -1018,6 +1027,10 @@ public class GameSettings {
 						this.fog = "true".equals(s2);
 					}
 					
+					if ("customSkyOF".equals(s1)) {
+						this.customSkyOF = "true".equals(s2);
+					}
+
 					if ("customItemsOF".equals(s1)) {
 						this.customItemsOF = "true".equals(s2);
 					}
@@ -1228,6 +1241,7 @@ public class GameSettings {
 			printwriter.println("hudCoords:" + this.hudCoords);
 			printwriter.println("fog:" + this.fog);
 			printwriter.println("customItemsOF:" + this.customItemsOF);
+			printwriter.println("customSkyOF:" + this.customSkyOF);
 			printwriter.println("biomeBlendRadius:" + this.biomeBlendRadius);
 			printwriter.println("particleCulling:" + this.particleCulling);
 			printwriter.println("videoSettingsWarningDismissed:" + this.videoSettingsWarningDismissed);
@@ -1390,6 +1404,7 @@ public class GameSettings {
 		HUD_COORDS("options.hud.coords", false, true),
 		FOG("options.fog", false, true),
 		OF_CUSTOM_ITEMS("options.customItemsOF", false, true),
+		OF_CUSTOM_SKIES("options.customSkyOF", false, true),
 		BIOME_BLEND_RADIUS("options.biomeBlendRadius", true, false, 0.0F, 7.0F, 1.0F),
 		PARTICLE_CULLING("options.particleCulling", false, true);
 
