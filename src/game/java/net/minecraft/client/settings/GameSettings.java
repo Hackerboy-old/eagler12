@@ -200,6 +200,8 @@ public class GameSettings {
 	
 	public boolean customItemsOF = true;
 	public boolean customSkyOF = true;
+	public boolean acceleratedParticlesOF = true;
+	public boolean fastSortOF = true;
 	public int biomeBlendRadius = 1;
 	public boolean particleCulling = true;
 	public boolean videoSettingsWarningDismissed = false;
@@ -516,6 +518,14 @@ public class GameSettings {
 			this.fog = !this.fog;
 		}
 		
+		if (settingsOption == GameSettings.Options.OF_ACCEL_PARTICLES) {
+			this.acceleratedParticlesOF = !this.acceleratedParticlesOF;
+		}
+
+		if (settingsOption == GameSettings.Options.OF_FAST_SORT) {
+			this.fastSortOF = !this.fastSortOF;
+		}
+
 		if (settingsOption == GameSettings.Options.OF_CUSTOM_SKIES) {
 			this.customSkyOF = !this.customSkyOF;
 			CustomSky.update();
@@ -610,6 +620,10 @@ public class GameSettings {
 			return this.customItemsOF;
 		case OF_CUSTOM_SKIES:
 			return this.customSkyOF;
+		case OF_ACCEL_PARTICLES:
+			return this.acceleratedParticlesOF;
+		case OF_FAST_SORT:
+			return this.fastSortOF;
 		case PARTICLE_CULLING:
 			return this.particleCulling;
 		default:
@@ -1027,6 +1041,14 @@ public class GameSettings {
 						this.fog = "true".equals(s2);
 					}
 					
+					if ("acceleratedParticlesOF".equals(s1)) {
+						this.acceleratedParticlesOF = "true".equals(s2);
+					}
+
+					if ("fastSortOF".equals(s1)) {
+						this.fastSortOF = "true".equals(s2);
+					}
+
 					if ("customSkyOF".equals(s1)) {
 						this.customSkyOF = "true".equals(s2);
 					}
@@ -1242,6 +1264,8 @@ public class GameSettings {
 			printwriter.println("fog:" + this.fog);
 			printwriter.println("customItemsOF:" + this.customItemsOF);
 			printwriter.println("customSkyOF:" + this.customSkyOF);
+			printwriter.println("acceleratedParticlesOF:" + this.acceleratedParticlesOF);
+			printwriter.println("fastSortOF:" + this.fastSortOF);
 			printwriter.println("biomeBlendRadius:" + this.biomeBlendRadius);
 			printwriter.println("particleCulling:" + this.particleCulling);
 			printwriter.println("videoSettingsWarningDismissed:" + this.videoSettingsWarningDismissed);
@@ -1405,6 +1429,8 @@ public class GameSettings {
 		FOG("options.fog", false, true),
 		OF_CUSTOM_ITEMS("options.customItemsOF", false, true),
 		OF_CUSTOM_SKIES("options.customSkyOF", false, true),
+		OF_ACCEL_PARTICLES("options.acceleratedParticlesOF", false, true),
+		OF_FAST_SORT("options.fastSortOF", false, true),
 		BIOME_BLEND_RADIUS("options.biomeBlendRadius", true, false, 0.0F, 7.0F, 1.0F),
 		PARTICLE_CULLING("options.particleCulling", false, true);
 

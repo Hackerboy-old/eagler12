@@ -4127,6 +4127,8 @@ eaglercraft.options.customSkiesOF=Custom Skies
 eaglercraft.options.smartLeavesOF=Smart Leaves
 eaglercraft.options.customItemsOF=Custom Items
 eaglercraft.options.customSkyOF=Custom Skies
+eaglercraft.options.acceleratedParticlesOF=Instanced Particles
+eaglercraft.options.fastSortOF=Fast Translucent Sort
 
 eaglercraft.addServer.hideAddr=Hide Addr
 eaglercraft.addServer.enableCookies=Cookies

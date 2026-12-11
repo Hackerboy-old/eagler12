@@ -326,7 +326,8 @@ public class ParticleManager {
 					bufferbuilder.begin(7, DefaultVertexFormats.PARTICLE_POSITION_TEX_COLOR_LMAP);
 
 					boolean legacyRenderingHasOccured = false;
-					final IAcceleratedParticleEngine accelerator = this.acceleratedParticleRenderer;
+					final IAcceleratedParticleEngine accelerator = this.acceleratedParticleRenderer != null
+							&& Minecraft.getMinecraft().gameSettings.acceleratedParticlesOF ? this.acceleratedParticleRenderer : null;
 					if (accelerator != null) {
 						accelerator.begin(partialTicks, f, f4, f1, f2, f3);
 					}

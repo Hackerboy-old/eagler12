@@ -113,34 +113,55 @@ public class WorldRenderer {
 			return;
 		}
 
-		// fast sorter: pack (distance, quad index) into one long and use a primitive sort
-		long[] keys = sortKeyCache;
-		if (keys == null || keys.length < i) {
-			keys = new long[i];
-			sortKeyCache = keys;
-		}
-
-		final int stride = this.vertexFormat.attribStride;
-		final int strideInts = stride >> 2;
-		final float cx = (float) ((double) parFloat1 + this.xOffset);
-		final float cy = (float) ((double) parFloat2 + this.yOffset);
-		final float cz = (float) ((double) parFloat3 + this.zOffset);
-		for (int j = 0; j < i; ++j) {
-			float dist = func_181665_a(this.floatBuffer, cx, cy, cz, strideInts, j * stride);
-			int bits = Float.floatToRawIntBits(dist);
-			bits ^= (bits >> 31) & 0x7FFFFFFF; // signed-orderable float bits
-			keys[j] = ((long) (~bits) << 32) | (long) j; // descending distance, j < 2^31
-		}
-		java.util.Arrays.sort(keys, 0, i);
-
 		int[] ainteger = sortArrayCacheB;
 		if (ainteger == null || ainteger.length < i) {
 			ainteger = new int[i];
 			sortArrayCacheB = ainteger;
 		}
 
-		for (int k = 0; k < i; ++k) {
-			ainteger[k] = (int) keys[k];
+		if (net.minecraft.client.Minecraft.getMinecraft().gameSettings.fastSortOF) {
+			// fast sorter: pack (distance, quad index) into one long and use a primitive sort
+			long[] keys = sortKeyCache;
+			if (keys == null || keys.length < i) {
+				keys = new long[i];
+				sortKeyCache = keys;
+			}
+
+			final int stride = this.vertexFormat.attribStride;
+			final int strideInts = stride >> 2;
+			final float cx = (float) ((double) parFloat1 + this.xOffset);
+			final float cy = (float) ((double) parFloat2 + this.yOffset);
+			final float cz = (float) ((double) parFloat3 + this.zOffset);
+			for (int j = 0; j < i; ++j) {
+				float dist = func_181665_a(this.floatBuffer, cx, cy, cz, strideInts, j * stride);
+				int bits = Float.floatToRawIntBits(dist);
+				bits ^= (bits >> 31) & 0x7FFFFFFF; // signed-orderable float bits
+				keys[j] = ((long) (~bits) << 32) | (long) j; // descending distance, j < 2^31
+			}
+			java.util.Arrays.sort(keys, 0, i);
+
+			for (int k = 0; k < i; ++k) {
+				ainteger[k] = (int) keys[k];
+			}
+		} else {
+			// original comparator-based sorter
+			float[] afloat = sortArrayCacheA;
+			if (afloat == null || afloat.length < i) {
+				afloat = new float[i];
+				sortArrayCacheA = afloat;
+			}
+
+			for (int j = 0; j < i; ++j) {
+				afloat[j] = func_181665_a(this.floatBuffer, (float) ((double) parFloat1 + this.xOffset),
+						(float) ((double) parFloat2 + this.yOffset), (float) ((double) parFloat3 + this.zOffset),
+						this.vertexFormat.attribStride >> 2, j * this.vertexFormat.attribStride);
+			}
+
+			for (int k = 0; k < i; ++k) {
+				ainteger[k] = k;
+			}
+
+			QuickSort.sort(0, i, sortArrayCacheLambda, swapArrayCacheLambda);
 		}
 
 		BitSet bitset = sortBitSetCache;
