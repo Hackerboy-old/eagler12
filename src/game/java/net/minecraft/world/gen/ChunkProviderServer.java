@@ -36,6 +36,10 @@ public class ChunkProviderServer implements IChunkProvider {
 	private final IChunkGenerator chunkGenerator;
 	private final IChunkLoader chunkLoader;
 	private final LongObjectMap<Chunk> id2ChunkMap = new LongObjectHashMap<Chunk>();
+	// one-entry cache of the last chunk looked up; cleared whenever the map changes
+	private Chunk lastChunk = null;
+	private int lastChunkX;
+	private int lastChunkZ;
 	private final List<Chunk> id2ChunkListing = new ArrayList<Chunk>();
 	private final WorldServer worldObj;
 
@@ -73,11 +77,19 @@ public class ChunkProviderServer implements IChunkProvider {
 
 	@Nullable
 	public Chunk getLoadedChunk(int x, int z) {
+		Chunk c = this.lastChunk;
+		if (c != null && x == this.lastChunkX && z == this.lastChunkZ) {
+			c.unloaded = false;
+			return c;
+		}
 		long i = ChunkPos.asLong(x, z);
 		Chunk chunk = (Chunk) this.id2ChunkMap.get(i);
 
 		if (chunk != null) {
 			chunk.unloaded = false;
+			this.lastChunk = chunk;
+			this.lastChunkX = x;
+			this.lastChunkZ = z;
 		}
 
 		return chunk;
@@ -91,6 +103,7 @@ public class ChunkProviderServer implements IChunkProvider {
 			chunk = this.loadChunkFromFile(x, z);
 			
 			if (chunk != null) {
+				this.lastChunk = null;
 				this.id2ChunkMap.put(ChunkPos.asLong(x, z), chunk);
 				this.id2ChunkListing.add(chunk);
 				chunk.onChunkLoad();
@@ -120,6 +133,7 @@ public class ChunkProviderServer implements IChunkProvider {
 				throw new ReportedException(crashreport);
 			}
 
+			this.lastChunk = null;
 			this.id2ChunkMap.put(i, chunk);
 			this.id2ChunkListing.add(chunk);
 			chunk.onChunkLoad();
@@ -224,6 +238,7 @@ public class ChunkProviderServer implements IChunkProvider {
 
 						chunk.onChunkUnload();
 						this.saveChunkExtraData(chunk);
+						this.lastChunk = null;
 						this.id2ChunkMap.remove(olong);
 						this.id2ChunkListing.remove(chunk);
 						++i;

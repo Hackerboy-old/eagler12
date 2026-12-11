@@ -410,8 +410,15 @@ public class Chunk {
 		return this.getBlockState(pos.getX(), pos.getY(), pos.getZ());
 	}
 
+	// 0 = not checked yet, 1 = normal world, 2 = debug world
+	private byte debugWorldState = 0;
+
 	public IBlockState getBlockState(final int x, final int y, final int z) {
-		if (this.worldObj.getWorldType() == WorldType.DEBUG_WORLD) {
+		byte dbg = this.debugWorldState;
+		if (dbg == 0) {
+			dbg = this.debugWorldState = (byte) (this.worldObj.getWorldType() == WorldType.DEBUG_WORLD ? 2 : 1);
+		}
+		if (dbg == 2) {
 			IBlockState iblockstate = null;
 
 			if (y == 60) {

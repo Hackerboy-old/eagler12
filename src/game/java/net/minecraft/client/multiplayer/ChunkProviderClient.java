@@ -27,6 +27,11 @@ public class ChunkProviderClient implements IChunkProvider {
 	private final Chunk blankChunk;
 	private final LongObjectMap<Chunk> chunkMapping = new LongObjectHashMap<Chunk>(8192);
 
+	// one-entry cache: block lookups come in long runs inside the same chunk
+	private Chunk lastChunk = null;
+	private int lastChunkX;
+	private int lastChunkZ;
+
 	/** Reference to the World object. */
 	private final World worldObj;
 
@@ -46,11 +51,16 @@ public class ChunkProviderClient implements IChunkProvider {
 			chunk.onChunkUnload();
 		}
 
+		this.lastChunk = null;
 		this.chunkMapping.remove(ChunkPos.asLong(x, z));
 	}
 
 	@Nullable
 	public Chunk getLoadedChunk(int x, int z) {
+		Chunk c = this.lastChunk;
+		if (c != null && x == this.lastChunkX && z == this.lastChunkZ) {
+			return c;
+		}
 		return (Chunk) this.chunkMapping.get(ChunkPos.asLong(x, z));
 	}
 
@@ -59,14 +69,25 @@ public class ChunkProviderClient implements IChunkProvider {
 	 */
 	public Chunk loadChunk(int chunkX, int chunkZ) {
 		Chunk chunk = new Chunk(this.worldObj, chunkX, chunkZ);
+		this.lastChunk = null;
 		this.chunkMapping.put(ChunkPos.asLong(chunkX, chunkZ), chunk);
 		chunk.setChunkLoaded(true);
 		return chunk;
 	}
 
 	public Chunk provideChunk(int x, int z) {
+		Chunk c = this.lastChunk;
+		if (c != null && x == this.lastChunkX && z == this.lastChunkZ) {
+			return c;
+		}
 		Chunk chunk = this.chunkMapping.get(ChunkPos.asLong(x, z));
-		return chunk == null ? this.blankChunk : chunk;
+		if (chunk == null) {
+			return this.blankChunk;
+		}
+		this.lastChunk = chunk;
+		this.lastChunkX = x;
+		this.lastChunkZ = z;
+		return chunk;
 	}
 
 	/**
@@ -98,6 +119,9 @@ public class ChunkProviderClient implements IChunkProvider {
 	}
 
 	public boolean func_191062_e(int p_191062_1_, int p_191062_2_) {
+		if (this.lastChunk != null && p_191062_1_ == this.lastChunkX && p_191062_2_ == this.lastChunkZ) {
+			return true;
+		}
 		return this.chunkMapping.containsKey(ChunkPos.asLong(p_191062_1_, p_191062_2_));
 	}
 }
