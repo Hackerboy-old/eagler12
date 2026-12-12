@@ -11,6 +11,7 @@ import net.lax1dude.eaglercraft.PauseMenuCustomizeState;
 import net.lax1dude.eaglercraft.internal.EnumWebViewContentMode;
 import net.lax1dude.eaglercraft.internal.WebViewOptions;
 import net.lax1dude.eaglercraft.minecraft.GuiScreenGenericErrorMessage;
+import net.lax1dude.eaglercraft.socket.protocol.pkt.server.SPacketDisplayWebViewURLV5EAG;
 import net.minecraft.client.gui.GuiButton;
 import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.gui.ScaledResolution;
@@ -82,6 +83,54 @@ public class GuiScreenServerInfo extends GuiScreen {
 		setupState(opts);
 		opts.permissionsOriginUUID = permissionsOriginUUID;
 		return support ? new GuiScreenServerInfo(parent, opts) : new GuiScreenServerInfoDesktop(parent, opts);
+	}
+
+	public static GuiScreen createForDisplayRequest(GuiScreen parent, int perms, String title, String url) {
+		URI urlObj;
+		try {
+			urlObj = new URI(url);
+		}catch(URISyntaxException ex) {
+			logger.error("Refusing to iframe an invalid URL: {}", url);
+			logger.error(ex);
+			return new GuiScreenGenericErrorMessage("webviewInvalidURL.title", "webviewInvalidURL.desc", parent);
+		}
+		return createForDisplayRequest(parent, perms, title, urlObj);
+	}
+
+	public static GuiScreen createForDisplayRequest(GuiScreen parent, int perms, String title, URI url) {
+		boolean support = WebViewOverlayController.supported();
+		boolean fallbackSupport = WebViewOverlayController.fallbackSupported();
+		if(!support && !fallbackSupport) {
+			return new GuiScreenGenericErrorMessage("webviewNotSupported.title", "webviewNotSupported.desc", parent);
+		}
+		WebViewOptions opts = new WebViewOptions();
+		opts.contentMode = EnumWebViewContentMode.URL_BASED;
+		opts.url = url;
+		setupDisplayRequestState(opts, perms, title);
+		opts.permissionsOriginUUID = WebViewOptions.getURLOriginUUID(url);
+		return support ? new GuiScreenServerInfo(parent, opts) : new GuiScreenServerInfoDesktop(parent, opts);
+	}
+
+	public static GuiScreen createForDisplayRequest(GuiScreen parent, int perms, String title, byte[] blob,
+			EaglercraftUUID permissionsOriginUUID) {
+		boolean support = WebViewOverlayController.supported();
+		boolean fallbackSupport = WebViewOverlayController.fallbackSupported();
+		if(!support && !fallbackSupport) {
+			return new GuiScreenGenericErrorMessage("webviewNotSupported.title", "webviewNotSupported.desc", parent);
+		}
+		WebViewOptions opts = new WebViewOptions();
+		opts.contentMode = EnumWebViewContentMode.BLOB_BASED;
+		opts.blob = blob;
+		setupDisplayRequestState(opts, perms, title);
+		opts.permissionsOriginUUID = permissionsOriginUUID;
+		return support ? new GuiScreenServerInfo(parent, opts) : new GuiScreenServerInfoDesktop(parent, opts);
+	}
+
+	public static void setupDisplayRequestState(WebViewOptions opts, int perms, String title) {
+		opts.scriptEnabled = (perms & SPacketDisplayWebViewURLV5EAG.FLAG_PERMS_JAVASCRIPT) != 0;
+		opts.strictCSPEnable = (perms & SPacketDisplayWebViewURLV5EAG.FLAG_PERMS_STRICT_CSP) != 0;
+		opts.serverMessageAPIEnabled = (perms & SPacketDisplayWebViewURLV5EAG.FLAG_PERMS_MESSAGE_API) != 0;
+		opts.fallbackTitle = title;
 	}
 
 	public static void setupState(WebViewOptions opts) {

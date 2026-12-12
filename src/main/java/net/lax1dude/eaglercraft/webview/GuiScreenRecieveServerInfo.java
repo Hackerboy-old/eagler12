@@ -1,5 +1,6 @@
 package net.lax1dude.eaglercraft.webview;
 
+import net.lax1dude.eaglercraft.EaglercraftUUID;
 import java.io.DataInputStream;
 import java.io.IOException;
 import java.io.InputStream;
@@ -44,13 +45,25 @@ public class GuiScreenRecieveServerInfo extends GuiScreen {
 
 	protected final GuiScreen parent;
 	protected final byte[] expectHash;
+	protected final IDisplayWebviewProc proc;
 	protected int timer;
 	protected int timer2;
 	protected String statusString = "recieveServerInfo.checkingCache";
 
+	public static interface IDisplayWebviewProc {
+		GuiScreen display(GuiScreen parent, byte[] blob, EaglercraftUUID permissionsOriginUUID);
+	}
+
 	public GuiScreenRecieveServerInfo(GuiScreen parent, byte[] expectHash) {
 		this.parent = parent;
 		this.expectHash = expectHash;
+		this.proc = GuiScreenServerInfo::createForCurrentState;
+	}
+
+	public GuiScreenRecieveServerInfo(GuiScreen parent, byte[] expectHash, IDisplayWebviewProc proc) {
+		this.parent = parent;
+		this.expectHash = expectHash;
+		this.proc = proc;
 	}
 
 	public void initGui() {
@@ -109,15 +122,15 @@ public class GuiScreenRecieveServerInfo extends GuiScreen {
 		if(timer == 1) {
 			byte[] data = ServerInfoCache.loadFromCache(expectHash);
 			if(data != null) {
-				mc.displayGuiScreen(GuiScreenServerInfo.createForCurrentState(parent, data, WebViewOptions.getEmbedOriginUUID(expectHash)));
+				mc.displayGuiScreen(proc.display(parent, data, WebViewOptions.getEmbedOriginUUID(expectHash)));
 			}else {
 				byte[] b = mc.player.connection.cachedServerInfoData;
-				if(b != null) {
+				if(b != null && Arrays.equals(expectHash, mc.player.connection.cachedServerInfoHash)) {
 					if(b.length == 0) {
 						mc.displayGuiScreen(new GuiScreenGenericErrorMessage("serverInfoFailure.title", "serverInfoFailure.desc", parent));
 					}else {
 						ServerInfoCache.storeInCache(expectHash, b);
-						mc.displayGuiScreen(GuiScreenServerInfo.createForCurrentState(parent, b, WebViewOptions.getEmbedOriginUUID(expectHash)));
+						mc.displayGuiScreen(proc.display(parent, b, WebViewOptions.getEmbedOriginUUID(expectHash)));
 					}
 				}else {
 					statusString = "recieveServerInfo.contactingServer";
@@ -144,6 +157,7 @@ public class GuiScreenRecieveServerInfo extends GuiScreen {
 						}
 						if(i != ServerInfoCache.chunkCurrentSize) {
 							logger.error("An unknown error occured!");
+							mc.player.connection.cachedServerInfoHash = expectHash;
 							mc.player.connection.cachedServerInfoData = new byte[0];
 							mc.displayGuiScreen(new GuiScreenGenericErrorMessage("serverInfoFailure.title", "serverInfoFailure.desc", parent));
 							return;
@@ -154,14 +168,16 @@ public class GuiScreenRecieveServerInfo extends GuiScreen {
 							int finalSize = (new DataInputStream(bis)).readInt();
 							if(finalSize < 0) {
 								logger.error("The response data was corrupt, decompressed size is negative!");
-								mc.player.connection.cachedServerInfoData = new byte[0];
+								mc.player.connection.cachedServerInfoHash = expectHash;
+							mc.player.connection.cachedServerInfoData = new byte[0];
 								mc.displayGuiScreen(new GuiScreenGenericErrorMessage("serverInfoFailure.title", "serverInfoFailure.desc", parent));
 								return;
 							}
 							if(finalSize > ServerInfoCache.CACHE_MAX_SIZE * 2) {
 								logger.error("Failed to decompress/verify server info response! Size is massive, {} " + finalSize + " bytes reported!");
 								logger.error("Aborting decompression. Rejoin the server to try again.");
-								mc.player.connection.cachedServerInfoData = new byte[0];
+								mc.player.connection.cachedServerInfoHash = expectHash;
+							mc.player.connection.cachedServerInfoData = new byte[0];
 								mc.displayGuiScreen(new GuiScreenGenericErrorMessage("serverInfoFailure.title", "serverInfoFailure.desc", parent));
 								return;
 							}
@@ -175,16 +191,19 @@ public class GuiScreenRecieveServerInfo extends GuiScreen {
 							digest.doFinal(csum, 0);
 							if(Arrays.equals(csum, expectHash)) {
 								ServerInfoCache.storeInCache(csum, decompressed);
-								mc.player.connection.cachedServerInfoData = decompressed;
-								mc.displayGuiScreen(GuiScreenServerInfo.createForCurrentState(parent, decompressed, WebViewOptions.getEmbedOriginUUID(expectHash)));
+								mc.player.connection.cachedServerInfoHash = expectHash;
+							mc.player.connection.cachedServerInfoData = decompressed;
+								mc.displayGuiScreen(proc.display(parent, decompressed, WebViewOptions.getEmbedOriginUUID(expectHash)));
 							}else {
 								logger.error("The data recieved from the server did not have the correct SHA1 checksum! Rejoin the server to try again.");
-								mc.player.connection.cachedServerInfoData = new byte[0];
+								mc.player.connection.cachedServerInfoHash = expectHash;
+							mc.player.connection.cachedServerInfoData = new byte[0];
 								mc.displayGuiScreen(new GuiScreenGenericErrorMessage("serverInfoFailure.title", "serverInfoFailure.desc", parent));
 							}
 						}catch(IOException ex) {
 							logger.error("Failed to decompress/verify server info response! Rejoin the server to try again.");
 							logger.error(ex);
+							mc.player.connection.cachedServerInfoHash = expectHash;
 							mc.player.connection.cachedServerInfoData = new byte[0];
 							mc.displayGuiScreen(new GuiScreenGenericErrorMessage("serverInfoFailure.title", "serverInfoFailure.desc", parent));
 						}

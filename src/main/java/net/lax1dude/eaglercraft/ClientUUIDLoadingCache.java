@@ -53,7 +53,7 @@ public class ClientUUIDLoadingCache {
 			if(ret == null) {
 				Minecraft mc = Minecraft.getMinecraft();
 				if(mc != null && mc.player != null && mc.player.connection.getEaglerMessageProtocol().ver >= 4) {
-					if(ignoreNonEaglerPlayers && !player.getGameProfile().getTextures().eaglerPlayer) {
+					if((ignoreNonEaglerPlayers || net.lax1dude.eaglercraft.socket.protocol.client.StateFlags.eaglerPlayerFlag) && !player.getGameProfile().getTextures().eaglerPlayer) {
 						ret = VANILLA_UUID;
 					}else {
 						ret = PENDING_UUID;
@@ -148,6 +148,7 @@ public class ClientUUIDLoadingCache {
 	
 	public static void resetFlags() {
 		ignoreNonEaglerPlayers = false;
+		net.lax1dude.eaglercraft.socket.protocol.client.StateFlags.reset();
 	}
 
 	private static class WaitingLookup {

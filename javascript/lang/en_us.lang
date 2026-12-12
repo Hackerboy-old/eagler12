@@ -4051,6 +4051,10 @@ eaglercraft.webviewPhishingWaring.text2=Do not log in to accounts you don't want
 eaglercraft.webviewPhishingWaring.dontShowAgain=Do not show this message again
 eaglercraft.webviewPhishingWaring.continue=Continue
 
+eaglercraft.webviewDisplayWarning.title=WebView Warning
+eaglercraft.webviewDisplayWarning.text0=This server is attempting to display HTML content
+eaglercraft.webviewDisplayWarning.text1=Would you like to continue?
+
 eaglercraft.notifications.title=Notifications
 eaglercraft.notifications.priority=Priority: %s
 eaglercraft.notifications.priority.low=All

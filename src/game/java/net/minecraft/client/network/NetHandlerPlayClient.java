@@ -312,6 +312,9 @@ public class NetHandlerPlayClient implements INetHandlerPlayClient {
 	private GameProtocolMessageController eaglerMessageController = null;
 	public boolean hasRequestedServerInfo = false;
 	public byte[] cachedServerInfoData = null;
+	public byte[] cachedServerInfoHash = null;
+	public boolean allowedDisplayWebview = false;
+	public boolean allowedDisplayWebviewYes = false;
 
 	private boolean isIntegratedServer = false;
 

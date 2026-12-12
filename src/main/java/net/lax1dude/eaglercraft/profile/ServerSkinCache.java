@@ -189,8 +189,8 @@ public class ServerSkinCache {
 			return clientPlayerCacheEntry;
 		}
 		TexturesProperty props = player.getTextures();
-		if(props.eaglerPlayer || props.skin == null) {
-			if(uuid != null) {
+		if(props.eaglerPlayer || props.skin == null || net.lax1dude.eaglercraft.socket.protocol.client.StateFlags.disableSkinURLLookup) {
+			if(uuid != null && (props.eaglerPlayer || !net.lax1dude.eaglercraft.socket.protocol.client.StateFlags.eaglerPlayerFlag)) {
 				return _getSkin(uuid);
 			}else {
 				if("slim".equalsIgnoreCase(props.model)) {

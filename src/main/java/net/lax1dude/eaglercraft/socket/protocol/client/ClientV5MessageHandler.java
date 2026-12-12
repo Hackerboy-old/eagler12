@@ -14,6 +14,12 @@ import net.lax1dude.eaglercraft.socket.protocol.pkt.server.SPacketOtherSkinCusto
 import net.lax1dude.eaglercraft.socket.protocol.pkt.server.SPacketOtherSkinPresetV5EAG;
 import net.lax1dude.eaglercraft.socket.protocol.pkt.server.SPacketOtherTexturesV5EAG;
 import net.lax1dude.eaglercraft.socket.protocol.util.SkinPacketVersionCache;
+import net.lax1dude.eaglercraft.webview.GuiScreenPhishingWarning;
+import net.lax1dude.eaglercraft.webview.GuiScreenRecieveServerInfo;
+import net.lax1dude.eaglercraft.webview.GuiScreenRequestDisplay;
+import net.lax1dude.eaglercraft.webview.GuiScreenServerInfo;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiScreen;
 import net.minecraft.client.network.NetHandlerPlayClient;
 
 /**
@@ -79,21 +85,41 @@ public class ClientV5MessageHandler extends ClientV4MessageHandler {
 	}
 
 	public void handleServer(SPacketClientStateFlagV5EAG packet) {
-		if (packet.uuidMost == 0x877BC5F5A2154DDBL && packet.uuidLeast == 0xB493BE790A763E90L) {
-			// SET_MAX_MULTI_PACKET
-			GameProtocolMessageController controller = netHandler.getEaglerMessageController();
-			if (controller != null) {
-				controller.setMaxMultiPacket(Math.max(1, packet.state));
-			}
-		}
+		StateFlags.setFlag(netHandler, new EaglercraftUUID(packet.uuidMost, packet.uuidLeast), packet.state);
 	}
 
 	public void handleServer(SPacketDisplayWebViewURLV5EAG packet) {
-		logger.warn("Server tried to display a web view by URL, which is not supported by this client yet");
+		if (netHandler.allowedDisplayWebview && !netHandler.allowedDisplayWebviewYes) {
+			return;
+		}
+		Minecraft mc = Minecraft.getMinecraft();
+		GuiScreen screen = GuiScreenServerInfo.createForDisplayRequest(mc.currentScreen, packet.flags,
+				packet.embedTitle, packet.embedURL);
+		showDisplayRequest(mc, screen);
 	}
 
 	public void handleServer(SPacketDisplayWebViewBlobV5EAG packet) {
-		logger.warn("Server tried to display a web view from a blob, which is not supported by this client yet");
+		if (netHandler.allowedDisplayWebview && !netHandler.allowedDisplayWebviewYes) {
+			return;
+		}
+		Minecraft mc = Minecraft.getMinecraft();
+		GuiScreen screen = new GuiScreenRecieveServerInfo(mc.currentScreen, packet.embedHash,
+				(parent, blob, permissionsOriginUUID) -> {
+					return GuiScreenServerInfo.createForDisplayRequest(parent, packet.flags, packet.embedTitle, blob,
+							permissionsOriginUUID);
+				});
+		showDisplayRequest(mc, screen);
+	}
+
+	private void showDisplayRequest(Minecraft mc, GuiScreen screen) {
+		if (!mc.gameSettings.hasHiddenPhishWarning && !GuiScreenPhishingWarning.hasShownMessage) {
+			screen = new GuiScreenPhishingWarning(screen);
+		}
+		if (!netHandler.allowedDisplayWebview) {
+			mc.displayGuiScreen(new GuiScreenRequestDisplay(screen, mc.currentScreen, netHandler));
+		} else {
+			mc.displayGuiScreen(screen);
+		}
 	}
 
 }
