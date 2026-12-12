@@ -18,14 +18,20 @@
 
 EAGLER_IN(vec2, v_texCoord2f)
 EAGLER_IN(vec4, v_color4f)
+EAGLER_IN(float, v_fogDist1f)
 
 EAGLER_FRAG_OUT()
 
 uniform sampler2D u_inputTexture;
+uniform vec4 u_fogParameters4f;
+uniform vec4 u_fogColor4f;
 
 void main() {
 	EAGLER_FRAG_COLOR = EAGLER_TEXTURE_2D(u_inputTexture, v_texCoord2f) * v_color4f;
 	if(EAGLER_FRAG_COLOR.a < 0.004) {
 		discard;
 	}
+	float fogF = u_fogParameters4f.x > 0.0 ? 1.0 - exp(-u_fogParameters4f.y * v_fogDist1f) :
+		(v_fogDist1f - u_fogParameters4f.z) / (u_fogParameters4f.w - u_fogParameters4f.z);
+	EAGLER_FRAG_COLOR.rgb = mix(EAGLER_FRAG_COLOR.rgb, u_fogColor4f.rgb, clamp(fogF, 0.0, 1.0) * u_fogColor4f.a);
 }

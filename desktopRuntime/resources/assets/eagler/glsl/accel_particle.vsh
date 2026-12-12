@@ -27,6 +27,7 @@ EAGLER_VSH_LAYOUT_END()
 
 EAGLER_OUT(vec2, v_texCoord2f)
 EAGLER_OUT(vec4, v_color4f)
+EAGLER_OUT(float, v_fogDist1f)
 
 uniform mat4 u_matrixTransform;
 uniform vec3 u_texCoordSize2f_particleSize1f;
@@ -50,6 +51,8 @@ void main() {
 	vec2 spos2f = a_position2f * particleSize;
 	pos3f += u_transformParam_1_2_5_f * spos2f.xyy;
 	pos3f.zx += u_transformParam_3_4_f * spos2f;
+
+	v_fogDist1f = length(pos3f);
 
 	EAGLER_VERT_POSITION = u_matrixTransform * vec4(pos3f, 1.0);
 }

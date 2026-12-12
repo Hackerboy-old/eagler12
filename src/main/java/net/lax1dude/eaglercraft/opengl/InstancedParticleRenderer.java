@@ -55,6 +55,17 @@ public class InstancedParticleRenderer {
 	private static IUniformGL u_transformParam_1_2_5_f = null;
 	private static IUniformGL u_transformParam_3_4_f = null;
 	private static IUniformGL u_color4f = null;
+	private static IUniformGL u_fogParameters4f = null;
+	private static IUniformGL u_fogColor4f = null;
+
+	private static float stateFogExp = -999.0f;
+	private static float stateFogDensity = -999.0f;
+	private static float stateFogStart = -999.0f;
+	private static float stateFogEnd = -999.0f;
+	private static float stateFogR = -999.0f;
+	private static float stateFogG = -999.0f;
+	private static float stateFogB = -999.0f;
+	private static float stateFogA = -999.0f;
 
 	private static IVertexArrayGL vertexArray = null;
 	private static IBufferGL vertexBuffer = null;
@@ -157,6 +168,8 @@ public class InstancedParticleRenderer {
 		u_transformParam_1_2_5_f = _wglGetUniformLocation(shaderProgram, "u_transformParam_1_2_5_f");
 		u_transformParam_3_4_f = _wglGetUniformLocation(shaderProgram, "u_transformParam_3_4_f");
 		u_color4f = _wglGetUniformLocation(shaderProgram, "u_color4f");
+		u_fogParameters4f = _wglGetUniformLocation(shaderProgram, "u_fogParameters4f");
+		u_fogColor4f = _wglGetUniformLocation(shaderProgram, "u_fogColor4f");
 
 		_wglUniform1i(_wglGetUniformLocation(shaderProgram, "u_inputTexture"), 0);
 		_wglUniform1i(_wglGetUniformLocation(shaderProgram, "u_lightmapTexture"), 1);
@@ -289,6 +302,31 @@ public class InstancedParticleRenderer {
 			}
 		}
 
+		boolean fogOn = GlStateManager.stateFog;
+		float fogExp = GlStateManager.stateFogEXP ? 1.0f : 0.0f;
+		float fogDensity = GlStateManager.stateFogDensity;
+		float fogStart = GlStateManager.stateFogStart;
+		float fogEnd = GlStateManager.stateFogEnd;
+		if (fogExp != stateFogExp || fogDensity != stateFogDensity || fogStart != stateFogStart
+				|| fogEnd != stateFogEnd) {
+			stateFogExp = fogExp;
+			stateFogDensity = fogDensity;
+			stateFogStart = fogStart;
+			stateFogEnd = fogEnd;
+			_wglUniform4f(u_fogParameters4f, fogExp, fogDensity, fogStart, fogEnd);
+		}
+		float fogR = GlStateManager.stateFogColorR;
+		float fogG = GlStateManager.stateFogColorG;
+		float fogB = GlStateManager.stateFogColorB;
+		float fogA = fogOn ? GlStateManager.stateFogColorA : 0.0f;
+		if (fogR != stateFogR || fogG != stateFogG || fogB != stateFogB || fogA != stateFogA) {
+			stateFogR = fogR;
+			stateFogG = fogG;
+			stateFogB = fogB;
+			stateFogA = fogA;
+			_wglUniform4f(u_fogColor4f, fogR, fogG, fogB, fogA);
+		}
+
 		int ptr1 = GlStateManager.modelMatrixStackPointer;
 		int serial1 = GlStateManager.modelMatrixStackAccessSerial[ptr1];
 		int ptr2 = GlStateManager.projectionMatrixStackPointer;
@@ -341,6 +379,10 @@ public class InstancedParticleRenderer {
 		u_transformParam_1_2_5_f = null;
 		u_transformParam_3_4_f = null;
 		u_color4f = null;
+		u_fogParameters4f = null;
+		u_fogColor4f = null;
+		stateFogExp = stateFogDensity = stateFogStart = stateFogEnd = -999.0f;
+		stateFogR = stateFogG = stateFogB = stateFogA = -999.0f;
 		if(vertexArray != null) {
 			EaglercraftGPU.destroyGLVertexArray(vertexArray);
 			vertexArray = null;
