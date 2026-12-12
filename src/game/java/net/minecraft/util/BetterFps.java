@@ -17,4 +17,7 @@ public class BetterFps {
 	/** Try the last matched crafting recipe first (like FastWorkbench) */
 	public static boolean fastCrafting = true;
 
+	/** Mobs farther than this many blocks from every player and idle run their AI every other tick, 0 = off */
+	public static int idleAiRange = 48;
+
 }

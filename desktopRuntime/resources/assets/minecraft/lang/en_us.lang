@@ -4145,6 +4145,13 @@ eaglercraft.options.customItemsOF=Custom Items
 eaglercraft.options.customSkyOF=Custom Skies
 eaglercraft.options.acceleratedParticlesOF=Instanced Particles
 eaglercraft.options.fastSortOF=Fast Translucent Sort
+eaglercraft.options.fastBeaconBeamOF=Fast Beacon Beam
+eaglercraft.options.fastHopperOF=Fast Hoppers
+eaglercraft.options.clumpXpOrbsOF=XP Orb Merging
+eaglercraft.options.fastCraftingOF=Fast Crafting
+eaglercraft.options.idleAiRangeOF=Idle Mob AI Range
+eaglercraft.options.performanceTitle=Performance
+eaglercraft.options.performanceNote=Server-side options apply to singleplayer worlds
 
 eaglercraft.addServer.hideAddr=Hide Addr
 eaglercraft.addServer.enableCookies=Cookies

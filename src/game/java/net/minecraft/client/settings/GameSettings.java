@@ -200,8 +200,13 @@ public class GameSettings {
 	
 	public boolean customItemsOF = true;
 	public boolean customSkyOF = true;
-	public boolean acceleratedParticlesOF = false;
-	public boolean fastSortOF = false;
+	public boolean acceleratedParticlesOF = true;
+	public boolean fastSortOF = true;
+	public boolean fastBeaconBeamOF = true;
+	public boolean fastHopperOF = true;
+	public boolean clumpXpOrbsOF = true;
+	public boolean fastCraftingOF = true;
+	public int idleAiRangeOF = 48;
 	public int biomeBlendRadius = 1;
 	public boolean particleCulling = true;
 	public boolean videoSettingsWarningDismissed = false;
@@ -1049,6 +1054,26 @@ public class GameSettings {
 						this.fastSortOF = "true".equals(s2);
 					}
 
+					if ("fastBeaconBeamOF".equals(s1)) {
+						this.fastBeaconBeamOF = "true".equals(s2);
+					}
+
+					if ("fastHopperOF".equals(s1)) {
+						this.fastHopperOF = "true".equals(s2);
+					}
+
+					if ("clumpXpOrbsOF".equals(s1)) {
+						this.clumpXpOrbsOF = "true".equals(s2);
+					}
+
+					if ("fastCraftingOF".equals(s1)) {
+						this.fastCraftingOF = "true".equals(s2);
+					}
+
+					if ("idleAiRangeOF".equals(s1)) {
+						this.idleAiRangeOF = Math.max(0, Math.min(256, Integer.parseInt(s2)));
+					}
+
 					if ("customSkyOF".equals(s1)) {
 						this.customSkyOF = "true".equals(s2);
 					}
@@ -1131,6 +1156,7 @@ public class GameSettings {
 			}
 
 			KeyBinding.resetKeyBindingArrayAndHash();
+			this.applyPerformanceSettings();
 			if (this.screenRecordCodec == null || !ScreenRecordingController.codecs.contains(this.screenRecordCodec)) {
 				this.screenRecordCodec = ScreenRecordingController.getDefaultCodec();
 			}
@@ -1266,6 +1292,11 @@ public class GameSettings {
 			printwriter.println("customSkyOF:" + this.customSkyOF);
 			printwriter.println("acceleratedParticlesOF:" + this.acceleratedParticlesOF);
 			printwriter.println("fastSortOF:" + this.fastSortOF);
+			printwriter.println("fastBeaconBeamOF:" + this.fastBeaconBeamOF);
+			printwriter.println("fastHopperOF:" + this.fastHopperOF);
+			printwriter.println("clumpXpOrbsOF:" + this.clumpXpOrbsOF);
+			printwriter.println("fastCraftingOF:" + this.fastCraftingOF);
+			printwriter.println("idleAiRangeOF:" + this.idleAiRangeOF);
 			printwriter.println("biomeBlendRadius:" + this.biomeBlendRadius);
 			printwriter.println("particleCulling:" + this.particleCulling);
 			printwriter.println("videoSettingsWarningDismissed:" + this.videoSettingsWarningDismissed);
@@ -1310,6 +1341,19 @@ public class GameSettings {
 
 	public float getSoundLevel(SoundCategory category) {
 		return this.soundLevels.containsKey(category) ? ((Float) this.soundLevels.get(category)).floatValue() : 1.0F;
+	}
+
+	/**
+	 * Copies the performance switches into BetterFps and sends the server-side ones
+	 * to the integrated server
+	 */
+	public void applyPerformanceSettings() {
+		net.minecraft.util.BetterFps.fastBeaconBeam = this.fastBeaconBeamOF;
+		net.minecraft.util.BetterFps.fastHopper = this.fastHopperOF;
+		net.minecraft.util.BetterFps.clumpXpOrbs = this.clumpXpOrbsOF;
+		net.minecraft.util.BetterFps.fastCrafting = this.fastCraftingOF;
+		net.minecraft.util.BetterFps.idleAiRange = this.idleAiRangeOF;
+		net.lax1dude.eaglercraft.sp.SingleplayerServerController.sendServerTweaks();
 	}
 
 	public void setSoundLevel(SoundCategory category, float volume) {

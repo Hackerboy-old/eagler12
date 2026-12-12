@@ -733,12 +733,13 @@ public abstract class EntityLiving extends EntityLivingBase {
 	private int aiSkipCooldown = 0;
 
 	private boolean shouldRunFullAI() {
-		if (this.world.isRemote) {
+		int idleRange = net.minecraft.util.BetterFps.idleAiRange;
+		if (this.world.isRemote || idleRange <= 0) {
 			return true;
 		}
 		if (--this.aiDistanceCheckTimer <= 0) {
 			this.aiDistanceCheckTimer = 20 + this.rand.nextInt(10);
-			this.aiFarFromPlayers = this.world.getClosestPlayerToEntity(this, 48.0D) == null;
+			this.aiFarFromPlayers = this.world.getClosestPlayerToEntity(this, (double) idleRange) == null;
 		}
 		boolean idle = this.aiFarFromPlayers && this.getAttackTarget() == null && !this.isRiding()
 				&& !this.isBeingRidden() && !this.getLeashed() && this.hurtTime <= 0;

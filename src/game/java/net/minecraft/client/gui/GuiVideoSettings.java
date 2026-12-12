@@ -24,8 +24,7 @@ public class GuiVideoSettings extends GuiScreen {
 			GameSettings.Options.ENABLE_VSYNC, GameSettings.Options.MIPMAP_LEVELS,
 			GameSettings.Options.ENTITY_SHADOWS, GameSettings.Options.FOG, GameSettings.Options.FNAW_SKINS,
 			GameSettings.Options.HUD_FPS, GameSettings.Options.HUD_COORDS, GameSettings.Options.CHUNK_UPDATES, GameSettings.Options.CHUNK_FIX,
-			GameSettings.Options.OF_CUSTOM_ITEMS, GameSettings.Options.OF_CUSTOM_SKIES, GameSettings.Options.OF_ACCEL_PARTICLES,
-			GameSettings.Options.OF_FAST_SORT,
+			GameSettings.Options.OF_CUSTOM_ITEMS, GameSettings.Options.OF_CUSTOM_SKIES,
 			GameSettings.Options.BIOME_BLEND_RADIUS,
 			GameSettings.Options.PARTICLE_CULLING };
 
@@ -42,7 +41,9 @@ public class GuiVideoSettings extends GuiScreen {
 	public void initGui() {
 		this.screenTitle = I18n.format("options.videoTitle");
 		this.buttonList.clear();
-		this.buttonList.add(new GuiButton(200, this.width / 2 - 100, this.height - 27, I18n.format("gui.done")));
+		this.buttonList.add(new GuiButton(201, this.width / 2 - 100, this.height - 27, 98, 20,
+				I18n.format("eaglercraft.options.performanceTitle") + "..."));
+		this.buttonList.add(new GuiButton(200, this.width / 2 + 2, this.height - 27, 98, 20, I18n.format("gui.done")));
 
 		GameSettings.Options[] videoOptions = VIDEO_OPTIONS;
 		boolean gles2 = EaglercraftGPU.checkOpenGLESVersion() == 200;
@@ -88,7 +89,10 @@ public class GuiVideoSettings extends GuiScreen {
 	 */
 	protected void actionPerformed(GuiButton button) throws IOException {
 		if (button.enabled) {
-			if (button.id == 200) {
+			if (button.id == 201) {
+				this.mc.gameSettings.saveOptions();
+				this.mc.displayGuiScreen(new GuiScreenPerformanceSettings(this, this.mc.gameSettings));
+			} else if (button.id == 200) {
 				this.mc.gameSettings.saveOptions();
 				GuiScreen contScreen = this.parentGuiScreen;
 				int vidIssues = this.mc.gameSettings.checkBadVideoSettings();

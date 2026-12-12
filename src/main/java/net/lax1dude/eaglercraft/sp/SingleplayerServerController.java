@@ -195,10 +195,31 @@ public class SingleplayerServerController {
 		}
 		statusState = IntegratedServerState.WORLD_LOADING;
 		worldStatusProgress = 0.0f;
+		sendServerTweaks();
 		sendIPCPacket(new IPCPacketMapAssets(PlatformAssets.serverAssets));
 		startServerAckPending = true;
 		sendIPCPacket(new IPCPacket00StartServer(mcDataDir, folderName, worldName, EaglerProfile.getName(), difficulty,
 				viewDistance, false));
+	}
+
+	/**
+	 * Sends the server-side performance switches to the integrated server
+	 */
+	public static void sendServerTweaks() {
+		if (!isIntegratedServerWorkerStarted()) {
+			return;
+		}
+		int flags = 0;
+		if (net.minecraft.util.BetterFps.fastHopper) {
+			flags |= IPCPacket1DServerTweaks.FLAG_FAST_HOPPER;
+		}
+		if (net.minecraft.util.BetterFps.clumpXpOrbs) {
+			flags |= IPCPacket1DServerTweaks.FLAG_CLUMP_XP;
+		}
+		if (net.minecraft.util.BetterFps.fastCrafting) {
+			flags |= IPCPacket1DServerTweaks.FLAG_FAST_CRAFTING;
+		}
+		sendIPCPacket(new IPCPacket1DServerTweaks(flags, net.minecraft.util.BetterFps.idleAiRange));
 	}
 
 	/**

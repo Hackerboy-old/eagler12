@@ -343,6 +343,14 @@ public class EaglerIntegratedServerWorker {
 				}
 				break;
 			}
+			case IPCPacket1DServerTweaks.ID: {
+				IPCPacket1DServerTweaks tweaks = (IPCPacket1DServerTweaks) ipc;
+				net.minecraft.util.BetterFps.fastHopper = (tweaks.flags & IPCPacket1DServerTweaks.FLAG_FAST_HOPPER) != 0;
+				net.minecraft.util.BetterFps.clumpXpOrbs = (tweaks.flags & IPCPacket1DServerTweaks.FLAG_CLUMP_XP) != 0;
+				net.minecraft.util.BetterFps.fastCrafting = (tweaks.flags & IPCPacket1DServerTweaks.FLAG_FAST_CRAFTING) != 0;
+				net.minecraft.util.BetterFps.idleAiRange = tweaks.idleAiRange;
+				break;
+			}
 			case IPCPacket1BEnableLogging.ID: {
 				enableLoggingRedirector(((IPCPacket1BEnableLogging) ipc).enable);
 				break;
