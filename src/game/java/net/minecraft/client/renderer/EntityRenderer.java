@@ -1153,7 +1153,9 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 			GlStateManager.matrixMode(5889);
 			GlStateManager.loadIdentity();
 			float vigg = this.getFOVModifier(partialTicks, true);
-			GlStateManager.gluPerspective(vigg, (float) this.mc.displayWidth / (float) this.mc.displayHeight, 0.05F, this.farPlaneDistance * 2.0F);
+			// 4x like the 1.8 client: the custom sky cube reaches about 173 blocks at its corners, which a 2x
+			// far plane clips at short render distances (shows up as black triangles)
+			GlStateManager.gluPerspective(vigg, (float) this.mc.displayWidth / (float) this.mc.displayHeight, 0.05F, this.farPlaneDistance * 4.0F);
 			GlStateManager.matrixMode(5888);
 			renderglobal.renderSky(partialTicks, pass);
 			GlStateManager.matrixMode(5889);
