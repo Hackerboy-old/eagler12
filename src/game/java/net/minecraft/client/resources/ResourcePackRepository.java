@@ -178,7 +178,12 @@ public class ResourcePackRepository {
 			}
 
 			if (this.texturePackIcon == null) {
-				this.texturePackIcon = ResourcePackRepository.this.rprDefaultResourcePack.getPackImage();
+				try {
+					this.texturePackIcon = ResourcePackRepository.this.rprDefaultResourcePack.getPackImage();
+				} catch (Throwable var3) {
+					LOGGER.error("Failed to load the default resource pack icon!");
+					LOGGER.error(var3);
+				}
 			}
 
 			this.closeResourcePack();
@@ -188,7 +193,8 @@ public class ResourcePackRepository {
 			if (this.locationTexturePackIcon == null) {
 				this.iconTextureManager = textureManagerIn;
 				this.locationTexturePackIcon = textureManagerIn.getDynamicTextureLocation("texturepackicon",
-						new DynamicTexture(this.texturePackIcon));
+						this.texturePackIcon != null ? new DynamicTexture(this.texturePackIcon)
+								: net.minecraft.client.renderer.texture.TextureUtil.MISSING_TEXTURE);
 			}
 
 			textureManagerIn.bindTexture(this.locationTexturePackIcon);

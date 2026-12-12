@@ -70,7 +70,11 @@ public abstract class AbstractResourcePack implements IResourcePack {
 	}
 
 	public ImageData getPackImage() throws IOException {
-		return TextureUtil.readBufferedImage(this.getInputStreamByName("pack.png"));
+		ImageData image = TextureUtil.readBufferedImage(this.getInputStreamByName("pack.png"));
+		if (image == null) {
+			throw new IOException("Could not decode pack.png");
+		}
+		return image;
 	}
 
 	public String getPackName() {

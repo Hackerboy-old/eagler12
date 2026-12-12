@@ -82,7 +82,15 @@ public class DefaultResourcePack extends ResourceIndex implements IResourcePack 
 	}
 
 	public ImageData getPackImage() throws IOException {
-		return TextureUtil.readBufferedImage(EagRuntime.getResourceStream("pack.png"));
+		java.io.InputStream stream = EagRuntime.getResourceStream("pack.png");
+		if (stream == null) {
+			throw new IOException("Could not load pack.png from the EPK");
+		}
+		ImageData image = TextureUtil.readBufferedImage(stream);
+		if (image == null) {
+			throw new IOException("Could not decode pack.png");
+		}
+		return image;
 	}
 
 	public String getPackName() {
