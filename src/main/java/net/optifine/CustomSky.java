@@ -37,13 +37,20 @@ public class CustomSky {
 		}
 	}
 
-	/** Packs can use either the "optifine" or the older "mcpatcher" folder */
+	/**
+	 * Same lookup as the 1.8 client: "mcpatcher/sky" comes first, and the newer
+	 * "optifine/sky" folder is only used when a world has no mcpatcher sky
+	 */
 	private static String findSkyBase(int world) {
+		String mcpatcher = "mcpatcher/sky/world";
+		if (resourceExists(mcpatcher + world + "/sky1.properties")) {
+			return mcpatcher;
+		}
 		String optifine = "optifine/sky/world";
 		if (resourceExists(optifine + world + "/sky1.properties")) {
 			return optifine;
 		}
-		return "mcpatcher/sky/world";
+		return mcpatcher;
 	}
 
 	private static CustomSkyLayer[][] readCustomSkies() {
