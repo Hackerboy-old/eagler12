@@ -200,8 +200,8 @@ public class GameSettings {
 	
 	public boolean customItemsOF = true;
 	public boolean customSkyOF = true;
-	public boolean acceleratedParticlesOF = true;
-	public boolean fastSortOF = true;
+	public boolean acceleratedParticlesOF = false;
+	public boolean fastSortOF = false;
 	public int biomeBlendRadius = 1;
 	public boolean particleCulling = true;
 	public boolean videoSettingsWarningDismissed = false;
