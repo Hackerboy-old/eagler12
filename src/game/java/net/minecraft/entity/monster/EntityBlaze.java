@@ -272,4 +272,9 @@ public class EntityBlaze extends EntityMob {
 			return iattributeinstance == null ? 16.0D : iattributeinstance.getAttributeValue();
 		}
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		return 1.0f;
+	}
+
 }

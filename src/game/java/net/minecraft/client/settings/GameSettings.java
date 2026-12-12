@@ -200,6 +200,7 @@ public class GameSettings {
 	
 	public boolean customItemsOF = true;
 	public boolean customSkyOF = true;
+	public boolean enableDynamicLights = false;
 	public boolean acceleratedParticlesOF = true;
 	public boolean fastSortOF = true;
 	public boolean fastBeaconBeamOF = true;
@@ -531,6 +532,10 @@ public class GameSettings {
 			this.fastSortOF = !this.fastSortOF;
 		}
 
+		if (settingsOption == GameSettings.Options.EAGLER_DYNAMIC_LIGHTS) {
+			this.enableDynamicLights = !this.enableDynamicLights;
+		}
+
 		if (settingsOption == GameSettings.Options.OF_CUSTOM_SKIES) {
 			this.customSkyOF = !this.customSkyOF;
 			CustomSky.update();
@@ -623,6 +628,9 @@ public class GameSettings {
 			return this.fog;
 		case OF_CUSTOM_ITEMS:
 			return this.customItemsOF;
+		case EAGLER_DYNAMIC_LIGHTS:
+			return this.enableDynamicLights;
+
 		case OF_CUSTOM_SKIES:
 			return this.customSkyOF;
 		case OF_ACCEL_PARTICLES:
@@ -1074,6 +1082,10 @@ public class GameSettings {
 						this.idleAiRangeOF = Math.max(0, Math.min(256, Integer.parseInt(s2)));
 					}
 
+					if ("enableDynamicLights".equals(s1)) {
+						this.enableDynamicLights = "true".equals(s2);
+					}
+
 					if ("customSkyOF".equals(s1)) {
 						this.customSkyOF = "true".equals(s2);
 					}
@@ -1290,6 +1302,7 @@ public class GameSettings {
 			printwriter.println("fog:" + this.fog);
 			printwriter.println("customItemsOF:" + this.customItemsOF);
 			printwriter.println("customSkyOF:" + this.customSkyOF);
+			printwriter.println("enableDynamicLights:" + this.enableDynamicLights);
 			printwriter.println("acceleratedParticlesOF:" + this.acceleratedParticlesOF);
 			printwriter.println("fastSortOF:" + this.fastSortOF);
 			printwriter.println("fastBeaconBeamOF:" + this.fastBeaconBeamOF);
@@ -1473,6 +1486,7 @@ public class GameSettings {
 		FOG("options.fog", false, true),
 		OF_CUSTOM_ITEMS("options.customItemsOF", false, true),
 		OF_CUSTOM_SKIES("options.customSkyOF", false, true),
+		EAGLER_DYNAMIC_LIGHTS("options.dynamicLights", false, true),
 		OF_ACCEL_PARTICLES("options.acceleratedParticlesOF", false, true),
 		OF_FAST_SORT("options.fastSortOF", false, true),
 		BIOME_BLEND_RADIUS("options.biomeBlendRadius", true, false, 0.0F, 7.0F, 1.0F),

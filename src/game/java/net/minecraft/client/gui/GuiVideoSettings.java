@@ -1,5 +1,6 @@
 package net.minecraft.client.gui;
 
+import net.lax1dude.eaglercraft.opengl.ext.dynamiclights.DynamicLightsStateManager;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.List;
@@ -25,6 +26,7 @@ public class GuiVideoSettings extends GuiScreen {
 			GameSettings.Options.ENTITY_SHADOWS, GameSettings.Options.FOG, GameSettings.Options.FNAW_SKINS,
 			GameSettings.Options.HUD_FPS, GameSettings.Options.HUD_COORDS, GameSettings.Options.CHUNK_UPDATES, GameSettings.Options.CHUNK_FIX,
 			GameSettings.Options.OF_CUSTOM_ITEMS, GameSettings.Options.OF_CUSTOM_SKIES,
+			GameSettings.Options.EAGLER_DYNAMIC_LIGHTS,
 			GameSettings.Options.BIOME_BLEND_RADIUS,
 			GameSettings.Options.PARTICLE_CULLING };
 
@@ -60,6 +62,13 @@ public class GuiVideoSettings extends GuiScreen {
 		}
 		this.optionsRowList = new GuiOptionsRowList(this.mc, this.width, this.height, 32, this.height - 32, 25,
 				videoOptions);
+		if (!DynamicLightsStateManager.isSupported()) {
+			GuiOptionButton btn = ((GuiOptionsRowList) optionsRowList)
+					.getButtonFor(GameSettings.Options.EAGLER_DYNAMIC_LIGHTS);
+			if (btn != null) {
+				btn.enabled = false;
+			}
+		}
 	}
 
 	/**

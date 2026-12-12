@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer;
 
+import net.lax1dude.eaglercraft.opengl.ext.dynamiclights.DynamicLightsStateManager;
 import net.lax1dude.eaglercraft.internal.vfs2.VFile2;
 import net.lax1dude.eaglercraft.minecraft.WorldIconHelper;
 import net.lax1dude.eaglercraft.sp.SingleplayerServerController;
@@ -659,6 +660,9 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 	 */
 	private void renderHand(float partialTicks, int pass) {
 		if (!this.debugView) {
+			if (DynamicLightsStateManager.isInDynamicLightsPass()) {
+				DynamicLightsStateManager.reportForwardRenderObjectPosition2(0.0f, 0.0f, 0.0f);
+			}
 			GlStateManager.matrixMode(5889);
 			GlStateManager.loadIdentity();
 			float f = 0.07F;
@@ -1117,17 +1121,65 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 		GlStateManager.enableAlpha();
 		GlStateManager.alphaFunc(516, 0.5F);
 
-		if (this.mc.gameSettings.anaglyph) {
-			anaglyphField = 0;
-			GlStateManager.colorMask(false, true, true, false);
-			this.renderWorldPass(0, partialTicks, finishTimeNano);
-			anaglyphField = 1;
-			GlStateManager.colorMask(true, false, false, false);
-			this.renderWorldPass(1, partialTicks, finishTimeNano);
-			GlStateManager.colorMask(true, true, true, false);
-		} else {
-			this.renderWorldPass(2, partialTicks, finishTimeNano);
+		// Eagler dynamic lights: create or destroy the lighting buffers to match the setting
+		boolean wantDynamicLights = this.mc.gameSettings.enableDynamicLights && DynamicLightsStateManager.isSupported();
+		if (wantDynamicLights != DynamicLightsStateManager.isDynamicLightsRender()) {
+			try {
+				if (wantDynamicLights) {
+					DynamicLightsStateManager.enableDynamicLightsRender();
+				} else {
+					DynamicLightsStateManager.disableDynamicLightsRender(true);
+				}
+			} catch (Throwable t) {
+				org.apache.logging.log4j.LogManager.getLogger().error("Could not change dynamic lights state, disabling them!", t);
+				this.mc.gameSettings.enableDynamicLights = false;
+				try {
+					DynamicLightsStateManager.disableDynamicLightsRender(true);
+				} catch (Throwable t2) {
+				}
+			}
 		}
+		boolean dlights = DynamicLightsStateManager.isDynamicLightsRender();
+		if (dlights) {
+			this.updateDynamicLightListEagler(partialTicks);
+			GlStateManager.enableExtensionPipeline();
+		}
+
+		try {
+			if (this.mc.gameSettings.anaglyph) {
+				anaglyphField = 0;
+				GlStateManager.colorMask(false, true, true, false);
+				this.renderWorldPass(0, partialTicks, finishTimeNano);
+				anaglyphField = 1;
+				GlStateManager.colorMask(true, false, false, false);
+				this.renderWorldPass(1, partialTicks, finishTimeNano);
+				GlStateManager.colorMask(true, true, true, false);
+			} else {
+				this.renderWorldPass(2, partialTicks, finishTimeNano);
+			}
+		} finally {
+			if (dlights) {
+				GlStateManager.disableExtensionPipeline();
+			}
+		}
+	}
+
+	private void updateDynamicLightListEagler(float partialTicks) {
+		DynamicLightsStateManager.clearRenderList();
+		Entity entity = this.mc.getRenderViewEntity();
+		if (entity == null || this.mc.world == null) {
+			return;
+		}
+		double d0 = entity.lastTickPosX + (entity.posX - entity.lastTickPosX) * (double) partialTicks;
+		double d1 = entity.lastTickPosY + (entity.posY - entity.lastTickPosY) * (double) partialTicks;
+		double d2 = entity.lastTickPosZ + (entity.posZ - entity.lastTickPosZ) * (double) partialTicks;
+		net.minecraft.util.math.AxisAlignedBB entityAABB = new net.minecraft.util.math.AxisAlignedBB(d0 - 48.0,
+				d1 - 32.0, d2 - 48.0, d0 + 48.0, d1 + 32.0, d2 + 48.0);
+		java.util.List<Entity> entities = this.mc.world.getEntitiesWithinAABB(Entity.class, entityAABB);
+		for (int i = 0, l = entities.size(); i < l; ++i) {
+			entities.get(i).renderDynamicLightsEaglerSimple(partialTicks);
+		}
+		DynamicLightsStateManager.commitLightSourceBuckets(d0, d1, d2);
 	}
 
 	private void renderWorldPass(int pass, float partialTicks, long finishTimeNano) {
@@ -1139,6 +1191,9 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 		this.updateFogColor(partialTicks);
 		GlStateManager.clear(16640);
 		this.setupCameraTransform(partialTicks, pass);
+		if (DynamicLightsStateManager.isDynamicLightsRender()) {
+			DynamicLightsStateManager.setupInverseViewMatrix();
+		}
 		ActiveRenderInfo.updateRenderInfo(this.mc.player, this.mc.gameSettings.thirdPersonView == 2);
 		ClippingHelperImpl.getInstance();
 		ICamera icamera = new Frustum();
@@ -1211,7 +1266,14 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 		if (flag && this.mc.objectMouseOver != null && !entity.isInsideOfMaterial(Material.WATER)) {
 			EntityPlayer entityplayer = (EntityPlayer) entity;
 			GlStateManager.disableAlpha();
+			boolean selDl = DynamicLightsStateManager.isInDynamicLightsPass();
+			if (selDl) {
+				GlStateManager.disableExtensionPipeline();
+			}
 			renderglobal.drawSelectionBox(entityplayer, this.mc.objectMouseOver, 0, partialTicks);
+			if (selDl) {
+				GlStateManager.enableExtensionPipeline();
+			}
 			GlStateManager.enableAlpha();
 		}
 
@@ -1230,6 +1292,9 @@ public class EntityRenderer implements IResourceManagerReloadListener {
 
 		if (!this.debugView) {
 			this.enableLightmap();
+			if (DynamicLightsStateManager.isInDynamicLightsPass()) {
+				DynamicLightsStateManager.reportForwardRenderObjectPosition2(0.0f, 0.0f, 0.0f);
+			}
 			particlemanager.renderLitParticles(entity, partialTicks);
 			RenderHelper.disableStandardItemLighting();
 			this.setupFog(0, partialTicks);

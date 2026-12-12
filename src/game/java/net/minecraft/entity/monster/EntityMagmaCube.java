@@ -139,4 +139,9 @@ public class EntityMagmaCube extends EntitySlime {
 	protected SoundEvent getJumpSound() {
 		return SoundEvents.ENTITY_MAGMACUBE_JUMP;
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		return 1.0f;
+	}
+
 }

@@ -291,4 +291,9 @@ public class EntityFireworkRocket extends Entity {
 	public boolean canBeAttackedWithItem() {
 		return false;
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		return 1.0f;
+	}
+
 }

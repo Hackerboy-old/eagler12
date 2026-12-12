@@ -210,4 +210,9 @@ public class EntityEnderEye extends Entity {
 	public boolean canBeAttackedWithItem() {
 		return false;
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		return 0.5f;
+	}
+
 }

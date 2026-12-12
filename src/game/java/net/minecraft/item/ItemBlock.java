@@ -166,4 +166,8 @@ public class ItemBlock extends Item {
 	public Block getBlock() {
 		return this.block;
 	}
+
+	public float getHeldItemBrightnessEagler(ItemStack itemStack) {
+		return this.block.getLightValue(this.block.getDefaultState()) * 0.06667f;
+	}
 }

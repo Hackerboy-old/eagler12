@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer;
 
+import net.lax1dude.eaglercraft.opengl.ext.dynamiclights.DynamicLightsStateManager;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
 import com.google.common.collect.Queues;
@@ -1513,6 +1514,10 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 							int k1 = destroyblockprogress.getPartialBlockDamage();
 							TextureAtlasSprite textureatlassprite = this.destroyBlockIcons[k1];
 							BlockRendererDispatcher blockrendererdispatcher = this.mc.getBlockRendererDispatcher();
+							if (DynamicLightsStateManager.isInDynamicLightsPass()) {
+								DynamicLightsStateManager.reportForwardRenderObjectPosition2(blockpos.getX(),
+										blockpos.getY(), blockpos.getZ());
+							}
 							blockrendererdispatcher.renderBlockDamage(iblockstate, blockpos, textureatlassprite,
 									this.theWorld);
 						}

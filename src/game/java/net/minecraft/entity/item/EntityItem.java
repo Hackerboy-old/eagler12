@@ -457,4 +457,18 @@ public class EntityItem extends Entity {
 		this.setInfinitePickupDelay();
 		this.age = 5999;
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		float f = super.getEaglerDynamicLightsValueSimple(partialTicks);
+		ItemStack itm = this.getEntityItem();
+		if (itm != null && !itm.func_190926_b()) {
+			Item item = itm.getItem();
+			if (item != null) {
+				float f2 = item.getHeldItemBrightnessEagler(itm) * 0.75f;
+				f = Math.min(f + f2 * 0.5f, 1.0f) + f2 * 0.5f;
+			}
+		}
+		return f;
+	}
+
 }

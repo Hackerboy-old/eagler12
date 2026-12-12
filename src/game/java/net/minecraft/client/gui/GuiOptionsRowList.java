@@ -36,6 +36,18 @@ public class GuiOptionsRowList extends GuiListExtended {
 	/**
 	 * Gets the IGuiListEntry object for the given index
 	 */
+	public GuiOptionButton getButtonFor(GameSettings.Options enumOption) {
+		for (Row r : this.options) {
+			if (r.buttonA instanceof GuiOptionButton && ((GuiOptionButton) r.buttonA).returnEnumOptions() == enumOption) {
+				return (GuiOptionButton) r.buttonA;
+			}
+			if (r.buttonB instanceof GuiOptionButton && ((GuiOptionButton) r.buttonB).returnEnumOptions() == enumOption) {
+				return (GuiOptionButton) r.buttonB;
+			}
+		}
+		return null;
+	}
+
 	public GuiOptionsRowList.Row getListEntry(int index) {
 		return this.options.get(index);
 	}

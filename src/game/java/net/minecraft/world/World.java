@@ -708,7 +708,13 @@ public abstract class World implements IBlockAccess {
 		int i = this.getLightFromNeighborsFor(EnumSkyBlock.SKY, pos);
 		int j = this.getLightFromNeighborsFor(EnumSkyBlock.BLOCK, pos);
 
-		if (j < lightValue) {
+		if (lightValue < 0) {
+			// Eagler dynamic lights: a negative value adds block light
+			j += -lightValue;
+			if (j > 15) {
+				j = 15;
+			}
+		} else if (j < lightValue) {
 			j = lightValue;
 		}
 

@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer.tileentity;
 
+import net.lax1dude.eaglercraft.opengl.ext.dynamiclights.DynamicLightsStateManager;
 import com.google.common.collect.Maps;
 import java.util.Map;
 import javax.annotation.Nullable;
@@ -151,6 +152,10 @@ public class TileEntityRendererDispatcher {
 
 		if (tileentityspecialrenderer != null) {
 			try {
+				if (DynamicLightsStateManager.isInDynamicLightsPass()) {
+					DynamicLightsStateManager.reportForwardRenderObjectPosition2((float) p_192854_2_,
+							(float) p_192854_4_, (float) p_192854_6_);
+				}
 				tileentityspecialrenderer.func_192841_a(p_192854_1_, p_192854_2_, p_192854_4_, p_192854_6_, p_192854_8_,
 						p_192854_9_, p_192854_10_);
 			} catch (Throwable throwable) {

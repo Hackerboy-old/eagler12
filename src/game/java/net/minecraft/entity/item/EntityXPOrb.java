@@ -331,4 +331,9 @@ public class EntityXPOrb extends Entity {
 	public boolean canBeAttackedWithItem() {
 		return false;
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		return 0.25f;
+	}
+
 }

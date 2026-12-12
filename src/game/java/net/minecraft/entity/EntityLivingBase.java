@@ -2721,4 +2721,18 @@ public abstract class EntityLivingBase extends Entity {
 
 	public void func_191987_a(BlockPos p_191987_1_, boolean p_191987_2_) {
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		float f = super.getEaglerDynamicLightsValueSimple(partialTicks);
+		ItemStack itm = this.getHeldItemMainhand();
+		if (itm != null && !itm.func_190926_b()) {
+			Item item = itm.getItem();
+			if (item != null) {
+				float f2 = item.getHeldItemBrightnessEagler(itm);
+				f = Math.min(f + f2 * 0.5f, 1.0f) + f2 * 0.5f;
+			}
+		}
+		return f;
+	}
+
 }

@@ -8,6 +8,7 @@ import java.util.Collection;
 import java.util.Collections;
 import java.util.List;
 import net.lax1dude.eaglercraft.EaglercraftRandom;
+import net.lax1dude.eaglercraft.opengl.ext.dynamiclights.DynamicLightsStateManager;
 import java.util.Set;
 import net.lax1dude.eaglercraft.EaglercraftUUID;
 import net.lax1dude.eaglercraft.HString;
@@ -1364,11 +1365,16 @@ public abstract class Entity implements ICommandSender {
 	public int getBrightnessForRender() {
 		BlockPos blockpos$mutableblockpos = new BlockPos(MathHelper.floor(this.posX), 0, MathHelper.floor(this.posZ));
 
+		int dynLight = 0;
+		if (DynamicLightsStateManager.isDynamicLightsRender()) {
+			dynLight = (int) (getEaglerDynamicLightsValueSimple(1.0f) * 15.0f);
+		}
+
 		if (this.world.isBlockLoaded(blockpos$mutableblockpos)) {
 			blockpos$mutableblockpos.y = MathHelper.floor(this.posY + (double) this.getEyeHeight());
-			return this.world.getCombinedLight(blockpos$mutableblockpos, 0);
+			return this.world.getCombinedLight(blockpos$mutableblockpos, -dynLight);
 		} else {
-			return 0;
+			return dynLight > 15 ? 240 : (dynLight << 4);
 		}
 	}
 
@@ -1381,10 +1387,41 @@ public abstract class Entity implements ICommandSender {
 
 		if (this.world.isBlockLoaded(blockpos$mutableblockpos)) {
 			blockpos$mutableblockpos.y = MathHelper.floor(this.posY + (double) this.getEyeHeight());
-			return this.world.getLightBrightness(blockpos$mutableblockpos);
+			float f = this.world.getLightBrightness(blockpos$mutableblockpos);
+			if (DynamicLightsStateManager.isDynamicLightsRender()) {
+				f = Math.min(f + getEaglerDynamicLightsValueSimple(1.0f), 1.0f);
+			}
+			return f;
 		} else {
 			return 0.0F;
 		}
+	}
+
+	public void renderDynamicLightsEaglerSimple(float partialTicks) {
+		double entityX = prevPosX + (posX - prevPosX) * (double) partialTicks;
+		double entityY = prevPosY + (posY - prevPosY) * (double) partialTicks;
+		double entityZ = prevPosZ + (posZ - prevPosZ) * (double) partialTicks;
+		renderDynamicLightsEaglerSimpleAt(entityX, entityY, entityZ, partialTicks);
+	}
+
+	protected void renderDynamicLightsEaglerSimpleAt(double entityX, double entityY, double entityZ,
+			float partialTicks) {
+		float renderBrightness = this.getEaglerDynamicLightsValueSimple(partialTicks);
+		if (renderBrightness > 0.1f) {
+			DynamicLightsStateManager.renderDynamicLight("entity_" + this.getEntityId() + "_lightmap", entityX,
+					entityY + height * 0.85, entityZ, renderBrightness * 13.0f);
+		}
+	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		float size = Math.max(width, height);
+		if (size < 1.0f) {
+			return 0.0f;
+		}
+		if (this.isBurning()) {
+			return size / 2.0f;
+		}
+		return 0.0f;
 	}
 
 	/**

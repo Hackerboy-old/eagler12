@@ -1,5 +1,6 @@
 package net.minecraft.client.renderer;
 
+import net.lax1dude.eaglercraft.opengl.ext.dynamiclights.DynamicLightsStateManager;
 import com.google.common.collect.Lists;
 import java.util.List;
 
@@ -28,6 +29,12 @@ public abstract class ChunkRenderContainer {
 		GlStateManager.translate((float) ((double) blockpos.getX() - this.viewEntityX),
 				(float) ((double) blockpos.getY() - this.viewEntityY),
 				(float) ((double) blockpos.getZ() - this.viewEntityZ));
+		if (DynamicLightsStateManager.isInDynamicLightsPass()) {
+			float dlX = (float) (blockpos.getX() - (net.minecraft.util.math.MathHelper.floor(this.viewEntityX / 16.0) << 4));
+			float dlY = (float) (blockpos.getY() - (net.minecraft.util.math.MathHelper.floor(this.viewEntityY / 16.0) << 4));
+			float dlZ = (float) (blockpos.getZ() - (net.minecraft.util.math.MathHelper.floor(this.viewEntityZ / 16.0) << 4));
+			DynamicLightsStateManager.reportForwardRenderObjectPosition((int) dlX, (int) dlY, (int) dlZ);
+		}
 	}
 
 	public void addRenderChunk(RenderChunk renderChunkIn, BlockRenderLayer layer) {

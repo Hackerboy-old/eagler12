@@ -236,4 +236,9 @@ public abstract class EntityFireball extends Entity {
 	public int getBrightnessForRender() {
 		return 15728880;
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		return 1.0f;
+	}
+
 }

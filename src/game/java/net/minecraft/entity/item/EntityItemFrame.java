@@ -1,5 +1,6 @@
 package net.minecraft.entity.item;
 
+import net.minecraft.item.Item;
 import javax.annotation.Nullable;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityHanging;
@@ -253,4 +254,18 @@ public class EntityItemFrame extends EntityHanging {
 	public int getAnalogOutput() {
 		return this.getDisplayedItem().func_190926_b() ? 0 : this.getRotation() % 8 + 1;
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		float f = super.getEaglerDynamicLightsValueSimple(partialTicks);
+		ItemStack itm = this.getDisplayedItem();
+		if (itm != null && !itm.func_190926_b()) {
+			Item item = itm.getItem();
+			if (item != null) {
+				float f2 = item.getHeldItemBrightnessEagler(itm) * 0.75f;
+				f = Math.min(f + f2 * 0.5f, 1.0f) + f2 * 0.5f;
+			}
+		}
+		return f;
+	}
+
 }

@@ -152,4 +152,13 @@ public class EntityTNTPrimed extends Entity {
 	public int getFuse() {
 		return this.fuse;
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		float f = super.getEaglerDynamicLightsValueSimple(partialTicks);
+		if (fuse / 5 % 2 == 0) {
+			f = Math.min(f + 0.75f, 1.25f);
+		}
+		return f;
+	}
+
 }

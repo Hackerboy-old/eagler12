@@ -207,4 +207,13 @@ public class EntityMinecartTNT extends EntityMinecart {
 		super.writeEntityToNBT(compound);
 		compound.setInteger("TNTFuse", this.minecartTNTFuse);
 	}
+
+	protected float getEaglerDynamicLightsValueSimple(float partialTicks) {
+		float f = super.getEaglerDynamicLightsValueSimple(partialTicks);
+		if (minecartTNTFuse > -1 && minecartTNTFuse / 5 % 2 == 0) {
+			f = Math.min(f + 0.75f, 1.25f);
+		}
+		return f;
+	}
+
 }

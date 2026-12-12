@@ -1,5 +1,6 @@
 package net.minecraft.client.gui;
 
+import net.lax1dude.eaglercraft.opengl.ext.dynamiclights.DynamicLightsStateManager;
 import com.google.common.base.Strings;
 import com.google.common.collect.Lists;
 import com.google.common.collect.UnmodifiableIterator;
@@ -211,6 +212,10 @@ public class GuiOverlayDebug extends Gui {
 					HString.format("Facing: %s (%s) (%.1f / %.1f)",
 							new Object[] { enumfacing, s, Float.valueOf(MathHelper.wrapDegrees(entity.rotationYaw)),
 									Float.valueOf(MathHelper.wrapDegrees(entity.rotationPitch)) }));
+
+			if (DynamicLightsStateManager.isDynamicLightsRender()) {
+				list.add(6, DynamicLightsStateManager.getF3String());
+			}
 
 			if (this.mc.world != null) {
 				Chunk chunk = this.mc.world.getChunkFromBlockCoords(blockpos);

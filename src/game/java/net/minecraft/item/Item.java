@@ -1215,4 +1215,8 @@ public class Item {
 			}
 		}
 	}
+
+	public float getHeldItemBrightnessEagler(ItemStack itemStack) {
+		return 0.0f;
+	}
 }
