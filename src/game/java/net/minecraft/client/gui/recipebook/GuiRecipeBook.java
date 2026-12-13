@@ -7,7 +7,6 @@ import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
 import java.util.Set;
-import java.util.TreeSet;
 
 import javax.annotation.Nullable;
 
@@ -159,8 +158,7 @@ public class GuiRecipeBook extends Gui implements IRecipeUpdateListener {
 
 		if (!s.isEmpty()) {
 			Set<RecipeList> objectset = new HashSet<>();
-        	Set<RecipeList> treeset = new TreeSet<>(this.field_191888_F.func_193987_a(SearchTreeManager.field_194012_b).func_194038_a(s.toLowerCase()));
-        	objectset.addAll(treeset);
+			objectset.addAll(this.field_191888_F.func_193987_a(SearchTreeManager.field_194012_b).func_194038_a(s.toLowerCase()));
 			list1.removeIf((p_193947_1_) -> {
 				return !objectset.contains(p_193947_1_);
 			});
