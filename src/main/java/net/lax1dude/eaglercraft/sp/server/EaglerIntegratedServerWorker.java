@@ -152,7 +152,14 @@ public class EaglerIntegratedServerWorker {
 			}
 			case IPCPacketMapAssets.ID: {
 				IPCPacketMapAssets epk = (IPCPacketMapAssets) ipc;
-				PlatformAssets.assets = epk.assets;
+				// merge instead of replace: when the integrated server shares a runtime with the client
+				// (single thread mode, desktop) replacing the map would wipe the client's own assets
+				// (shaders, textures, pack icon), leaving only the server assets
+				if (PlatformAssets.assets == null) {
+					PlatformAssets.assets = epk.assets;
+				} else if (PlatformAssets.assets != epk.assets) {
+					PlatformAssets.assets.putAll(epk.assets);
+				}
 				break;
 			}
 			case IPCPacket01StopServer.ID: {
