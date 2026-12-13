@@ -131,7 +131,7 @@ public class EagRuntime {
 	public static byte[] getRequiredResourceBytes(String path) {
 		byte[] ret = PlatformAssets.getResourceBytes(path);
 		if (ret == null) {
-			throw new RuntimeException("Could not load required resource from EPK: " + path);
+			throw new RuntimeException(missingResourceMessage(path));
 		}
 		return ret;
 	}
@@ -148,9 +148,35 @@ public class EagRuntime {
 	public static InputStream getRequiredResourceStream(String path) {
 		byte[] ret = PlatformAssets.getResourceBytes(path);
 		if (ret == null) {
-			throw new RuntimeException("Could not load required resource from EPK: " + path);
+			throw new RuntimeException(missingResourceMessage(path));
 		}
 		return new EaglerInputStream(ret);
+	}
+
+	private static String missingResourceMessage(String path) {
+		StringBuilder b = new StringBuilder("Could not load required resource from EPK: ").append(path);
+		try {
+			java.util.Map<String, byte[]> m = PlatformAssets.assets;
+			b.append(" [").append(m.size()).append(" assets loaded");
+			int n = 0;
+			String similar = null;
+			String name = path.substring(path.lastIndexOf('/') + 1);
+			for (String k : m.keySet()) {
+				if (n < 3) {
+					b.append(n == 0 ? "; keys like: " : ", ").append(k);
+					++n;
+				}
+				if (similar == null && k.endsWith(name)) {
+					similar = k;
+				}
+			}
+			if (similar != null) {
+				b.append("; found under a different key: ").append(similar);
+			}
+			b.append("]");
+		} catch (Throwable t) {
+		}
+		return b.toString();
 	}
 
 	public static String getResourceString(String path) {
@@ -161,7 +187,7 @@ public class EagRuntime {
 	public static String getRequiredResourceString(String path) {
 		byte[] ret = PlatformAssets.getResourceBytes(path);
 		if (ret == null) {
-			throw new RuntimeException("Could not load required resource from EPK: " + path);
+			throw new RuntimeException(missingResourceMessage(path));
 		}
 		return new String(ret, StandardCharsets.UTF_8);
 	}
@@ -190,7 +216,7 @@ public class EagRuntime {
 	public static List<String> getRequiredResourceLines(String path) {
 		List<String> ret = getResourceLines(path);
 		if (ret == null) {
-			throw new RuntimeException("Could not load required resource from EPK: " + path);
+			throw new RuntimeException(missingResourceMessage(path));
 		}
 		return ret;
 	}
