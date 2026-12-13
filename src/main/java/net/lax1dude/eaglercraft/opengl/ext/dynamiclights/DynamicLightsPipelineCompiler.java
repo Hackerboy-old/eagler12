@@ -50,10 +50,14 @@ public class DynamicLightsPipelineCompiler implements IExtPipelineCompiler {
 			matrixCopyBuffer = GLAllocation.createDirectFloatBuffer(16);
 		}
 		userPointer[0] = new PipelineInstance(stateCoreBits, stateExtBits);
-		return new String[] {
-			EagRuntime.getRequiredResourceString("/assets/eagler/glsl/dynamiclights/core_dynamiclights.vsh"),
-			EagRuntime.getRequiredResourceString("/assets/eagler/glsl/dynamiclights/core_dynamiclights.fsh")
-		};
+		String vsh = EagRuntime.getResourceString("/assets/eagler/glsl/dynamiclights/core_dynamiclights.vsh");
+		String fsh = EagRuntime.getResourceString("/assets/eagler/glsl/dynamiclights/core_dynamiclights.fsh");
+		if(vsh == null || fsh == null) {
+			org.apache.logging.log4j.LogManager.getLogger("DynamicLights").warn("Dynamic lights shaders are missing from the EPK, using the built-in copies. Rebuild the EPK (sh CompileEPK.sh) to fix this.");
+			vsh = DynamicLightsShaderSources.CORE_VSH;
+			fsh = DynamicLightsShaderSources.CORE_FSH;
+		}
+		return new String[] { vsh, fsh };
 	}
 
 	@Override
