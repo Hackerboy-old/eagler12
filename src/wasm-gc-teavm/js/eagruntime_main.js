@@ -338,7 +338,7 @@ async function initializeContext() {
 	 * and getContext() returns null until it is released.
 	 * @return {boolean}
 	 */
-	const tryCreateContext = function() {
+	const tryCreateContext = function(allowGL1) {
 		experimental = false;
 		/** @type {Array<Object>} */
 		const hintVariants = [contextCreationHints, {
@@ -359,7 +359,7 @@ async function initializeContext() {
 			}else {
 				glesVer = 300;
 				webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("webgl2", hints));
-				if(!webgl_) {
+				if(!webgl_ && allowGL1) {
 					glesVer = 200;
 					webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("webgl", hints));
 					if(!webgl_ && runtimeOpts.allowExperimentalWebGL1) {
@@ -385,7 +385,8 @@ async function initializeContext() {
 	// retry for ~15s before giving up: a GPU that was just lost/crashed usually recovers within a few seconds
 	var contextCreated = false;
 	for(var attempt = 0; attempt < 30 && !contextCreated; ++attempt) {
-		contextCreated = tryCreateContext();
+		// while the browser claims WebGL 2 support, give it ~2s before settling for WebGL 1 (a GPU hiccup must not downgrade the game)
+		contextCreated = tryCreateContext(attempt >= 4 || typeof WebGL2RenderingContext === "undefined");
 		if(!contextCreated) {
 			if(attempt === 0) {
 				eagWarn("WebGL context creation failed, the GPU may still be recovering. Retrying for up to 15 seconds...");
