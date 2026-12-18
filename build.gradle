@@ -75,4 +75,8 @@ tasks.register('runclient', JavaExec) {
 
     workingDir "./desktopRuntime"
     main 'net.lax1dude.eaglercraft.internal.MainClass'
+    // extra game args: ./gradlew runclient -PeaglerArgs="hide-renderdoc opengles gles=300"
+    if (project.hasProperty('eaglerArgs')) {
+        args project.property('eaglerArgs').toString().trim().split(/\s+/).findAll { !it.isEmpty() }
+    }
 }

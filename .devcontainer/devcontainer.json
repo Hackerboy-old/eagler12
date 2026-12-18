@@ -1,0 +1,16 @@
+{
+  "name": "Eaglercraft 1.12 + noVNC desktop",
+  "image": "mcr.microsoft.com/devcontainers/java:1-17-bookworm",
+  "features": {
+    "ghcr.io/devcontainers/features/desktop-lite:1": {
+      "password": "noPassword",
+      "webPort": "6080",
+      "vncPort": "5901"
+    }
+  },
+  "forwardPorts": [6080],
+  "portsAttributes": {
+    "6080": { "label": "noVNC desktop", "onAutoForward": "notify" }
+  },
+  "postCreateCommand": "sudo apt-get update && sudo apt-get install -y libgl1-mesa-dri libegl1 libgles2 libx11-6 mesa-utils || true"
+}
