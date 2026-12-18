@@ -35,7 +35,9 @@ class WebSocketClientImpl extends WebSocketClient {
 	WebSocketClientImpl(DesktopWebSocketClient clientObj, URI serverUri) {
 		super(serverUri, perMessageDeflateDraft);
 		this.clientObj = clientObj;
-		this.setConnectionLostTimeout(15);
+		// Disabled: the library's own ping watchdog closes the socket (-> "End of Stream") whenever a server or proxy in front of it
+		// does not answer websocket pings, which browsers never send. The game has its own keepalive packets.
+		this.setConnectionLostTimeout(0);
 		this.setTcpNoDelay(true);
 		this.connect();
 	}
@@ -51,7 +53,7 @@ class WebSocketClientImpl extends WebSocketClient {
 
 	@Override
 	public void onClose(int arg0, String arg1, boolean arg2) {
-		DesktopWebSocketClient.logger.info("Connection closed: {}", this.uri.toString());
+		DesktopWebSocketClient.logger.info("Connection closed: {} (code={}, remote={}, reason=\"{}\")", this.uri.toString(), arg0, arg2, arg1);
 		if(clientObj.playConnectState != EnumEaglerConnectionState.FAILED) {
 			clientObj.playConnectState = EnumEaglerConnectionState.CLOSED;
 		}
@@ -73,7 +75,10 @@ class WebSocketClientImpl extends WebSocketClient {
 
 	@Override
 	public void onMessage(ByteBuffer arg0) {
-		clientObj.handleBytes(arg0.array());
+		// arg0.array() can be larger than the frame (and ignores position/limit): copy exactly what was received
+		byte[] bytes = new byte[arg0.remaining()];
+		arg0.get(bytes);
+		clientObj.handleBytes(bytes);
 	}
 
 }

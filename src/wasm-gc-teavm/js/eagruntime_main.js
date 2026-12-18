@@ -326,58 +326,76 @@ async function initializeContext() {
 	};
 	
 	/** @type {number} */
-	var glesVer;
+	var glesVer = 0;
 	/** @type {boolean} */
 	var experimental = false;
 	/** @type {WebGL2RenderingContext|null} */
-	var webgl_;
+	var webgl_ = null;
+	
+	/**
+	 * One pass over the context types we allow. Returns null (never shows an error) so the caller can retry:
+	 * right after a crash/lag spike the browser often still holds the previous GPU context for a few seconds,
+	 * and getContext() returns null until it is released.
+	 * @return {boolean}
+	 */
+	const tryCreateContext = function() {
+		experimental = false;
+		/** @type {Array<Object>} */
+		const hintVariants = [contextCreationHints, {
+			"antialias": false, "depth": false, "preserveDrawingBuffer": false, "premultipliedAlpha": false, "alpha": false
+		}];
+		for(var h = 0; h < hintVariants.length; ++h) {
+			const hints = hintVariants[h];
+			if(runtimeOpts.forceWebGL2) {
+				glesVer = 300;
+				webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("webgl2", hints));
+			}else if(runtimeOpts.forceWebGL1) {
+				glesVer = 200;
+				webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("webgl", hints));
+				if(!webgl_ && runtimeOpts.allowExperimentalWebGL1) {
+					experimental = true;
+					webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("experimental-webgl", hints));
+				}
+			}else {
+				glesVer = 300;
+				webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("webgl2", hints));
+				if(!webgl_) {
+					glesVer = 200;
+					webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("webgl", hints));
+					if(!webgl_ && runtimeOpts.allowExperimentalWebGL1) {
+						experimental = true;
+						webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("experimental-webgl", hints));
+					}
+				}
+			}
+			if(webgl_ && !webgl_.isContextLost()) {
+				return true;
+			}
+			webgl_ = null;
+		}
+		return false;
+	};
+	
 	if(runtimeOpts.forceWebGL2) {
 		eagInfo("Note: Forcing WebGL 2.0 context");
-		glesVer = 300;
-		webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("webgl2", contextCreationHints));
-		if(!webgl_) {
-			showIncompatibleScreen("WebGL 2.0 is not supported on this device!");
-			return false;
-		}
-	}else {
-		if(runtimeOpts.forceWebGL1) {
-			eagInfo("Note: Forcing WebGL 1.0 context");
-			glesVer = 200;
-			webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("webgl", contextCreationHints));
-			if(!webgl_) {
-				if(runtimeOpts.allowExperimentalWebGL1) {
-					experimental = true;
-					webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("experimental-webgl", contextCreationHints));
-					if(!webgl_) {
-						showIncompatibleScreen("WebGL is not supported on this device!");
-						return false;
-					}
-				}else {
-					showIncompatibleScreen("WebGL is not supported on this device!");
-					return false;
-				}
+	}else if(runtimeOpts.forceWebGL1) {
+		eagInfo("Note: Forcing WebGL 1.0 context");
+	}
+	
+	// retry for ~15s before giving up: a GPU that was just lost/crashed usually recovers within a few seconds
+	var contextCreated = false;
+	for(var attempt = 0; attempt < 30 && !contextCreated; ++attempt) {
+		contextCreated = tryCreateContext();
+		if(!contextCreated) {
+			if(attempt === 0) {
+				eagWarn("WebGL context creation failed, the GPU may still be recovering. Retrying for up to 15 seconds...");
 			}
-		}else {
-			glesVer = 300;
-			webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("webgl2", contextCreationHints));
-			if(!webgl_) {
-				glesVer = 200;
-				webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("webgl", contextCreationHints));
-				if(!webgl_) {
-					if(runtimeOpts.allowExperimentalWebGL1) {
-						experimental = true;
-						webgl_ = /** @type {WebGL2RenderingContext} */ (canvasElement.getContext("experimental-webgl", contextCreationHints));
-						if(!webgl_) {
-							showIncompatibleScreen("WebGL is not supported on this device!");
-							return false;
-						}
-					}else {
-						showIncompatibleScreen("WebGL is not supported on this device!");
-						return false;
-					}
-				}
-			}
+			await promiseTimeout(500);
 		}
+	}
+	if(!contextCreated) {
+		showIncompatibleScreen(runtimeOpts.forceWebGL2 ? "WebGL 2.0 is not supported on this device!" : "WebGL is not supported on this device!");
+		return false;
 	}
 	
 	if(experimental) {
@@ -386,6 +404,7 @@ async function initializeContext() {
 	
 	webglGLESVer = glesVer;
 	webglContext = webgl_;
+	installContextLossRecovery(canvasElement);
 	webglExperimental = experimental;
 	
 	setCurrentGLContext(webgl_, glesVer, runtimeOpts.useWebGLExt, eagruntimeImpl.platformOpenGL);
@@ -617,6 +636,7 @@ function displayCrashReport(crashReport, enablePrint) {
 	
 	if(!isCrashed) {
 		isCrashed = true;
+		releaseGLContext();
 		
 		if(additionalInfo.length > 0) {
 			strFinal = strBefore + "Got the following messages from the crash report hook registered in eaglercraftXOpts:\n\n";
@@ -679,9 +699,60 @@ function displayCrashReport(crashReport, enablePrint) {
 /**
  * @param {string} msg
  */
+/**
+ * A lost WebGL context (GPU hang, driver reset, tab throttled by heavy lag) leaves the game running on a dead context = black screen.
+ * Every GL object is gone, so the only safe recovery is a page reload: do it as soon as the browser restores the context,
+ * or after 10s regardless. Also lets the game's own crash handler free the context immediately (see releaseGLContext).
+ * @param {HTMLCanvasElement} canvas
+ */
+function installContextLossRecovery(canvas) {
+	var reloadTimer = 0;
+	var note = null;
+	canvas.addEventListener("webglcontextlost", function(evt) {
+		evt.preventDefault(); // required, otherwise the browser never restores the context
+		if(isCrashed || reloadTimer) {
+			return;
+		}
+		eagError("WebGL context lost (GPU reset or heavy lag), reloading the page when the GPU recovers...");
+		try {
+			var parentEl = parentElement || rootElement;
+			note = document.createElement("div");
+			note.setAttribute("style", "z-index:100;position:absolute;top:0;left:0;right:0;bottom:0;background:#000;color:#fff;font:20px sans-serif;display:flex;align-items:center;justify-content:center;text-align:center;padding:20px;");
+			note.textContent = "Graphics context lost (GPU reset or lag). Reloading when the GPU recovers...";
+			parentEl.appendChild(note);
+		}catch(ex) {
+		}
+		reloadTimer = setTimeout(function() { window.location.reload(); }, 10000);
+	}, false);
+	canvas.addEventListener("webglcontextrestored", function(evt) {
+		if(reloadTimer) {
+			clearTimeout(reloadTimer);
+			reloadTimer = 0;
+			window.location.reload();
+		}
+	}, false);
+}
+
+/**
+ * Hands the GPU context back right away. After a crash screen the old context otherwise lingers, and a reload
+ * gets "WebGL is not supported on this device" until the browser finally collects it.
+ */
+function releaseGLContext() {
+	try {
+		if(webglContext) {
+			const ext = webglContext.getExtension("WEBGL_lose_context");
+			if(ext) {
+				ext.loseContext();
+			}
+		}
+	}catch(ex) {
+	}
+}
+
 function showIncompatibleScreen(msg) {
 	if(!isCrashed) {
 		isCrashed = true;
+		releaseGLContext();
 		
 		var parentEl = parentElement || rootElement;
 		
