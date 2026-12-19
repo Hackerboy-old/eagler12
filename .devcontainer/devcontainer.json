@@ -1,6 +1,6 @@
 {
   "name": "Eaglercraft 1.12 + noVNC desktop",
-  "image": "mcr.microsoft.com/devcontainers/universal:2",
+  "build": { "dockerfile": "Dockerfile" },
   "features": {
     "ghcr.io/devcontainers/features/desktop-lite:1": {}
   },
