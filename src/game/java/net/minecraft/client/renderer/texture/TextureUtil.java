@@ -21,7 +21,9 @@ import org.apache.logging.log4j.Logger;
 
 public class TextureUtil {
 	private static final Logger LOGGER = LogManager.getLogger();
-	private static final IntBuffer DATA_BUFFER = GLAllocation.createDirectIntBuffer(4194304);
+	// ints per upload slice: 4 MB of direct memory (was 16 MB); uploads are already cut into slices of whole rows
+	private static final int UPLOAD_BUFFER_INTS = 1048576;
+	private static final IntBuffer DATA_BUFFER = GLAllocation.createDirectIntBuffer(UPLOAD_BUFFER_INTS);
 	public static final DynamicTexture MISSING_TEXTURE = new DynamicTexture(16, 16);
 	public static final int[] MISSING_TEXTURE_DATA = MISSING_TEXTURE.getTextureData();
 	private static final float[] COLOR_GAMMAS;
@@ -159,7 +161,7 @@ public class TextureUtil {
 		if (parInt2 == 0) {
 			i = 0;
 		} else {
-			i = 4194304 / parInt2;
+			i = UPLOAD_BUFFER_INTS / parInt2;
 		}
 		setTextureBlurMipmap(parFlag, parFlag3);
 		setTextureClamped(parFlag2);
@@ -214,7 +216,8 @@ public class TextureUtil {
 			boolean parFlag2) {
 		int i = parBufferedImage.width;
 		int j = parBufferedImage.height;
-		int k = 4194304 / i;
+		// never allocate more than the image needs (this used to allocate 16 MB of Java heap on every call)
+		int k = Math.max(1, Math.min(UPLOAD_BUFFER_INTS / i, j));
 		int[] aint = new int[k * i];
 		setTextureBlurred(parFlag);
 		setTextureClamped(parFlag2);

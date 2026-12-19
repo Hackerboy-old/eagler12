@@ -586,6 +586,7 @@ function displayCrashReport(crashReport, enablePrint) {
 			+ crashReportStrings[1]
 			+ "\"\n\n"
 			+ addWebGLToCrash()
+			+ addMemoryToCrash()
 			+ "\nwindow.eaglercraftXOpts = "
 			+ JSON.stringify(eaglercraftXOpts)
 			+ "\n\ncurrentTime = "
@@ -715,6 +716,7 @@ function installContextLossRecovery(canvas) {
 			return;
 		}
 		eagError("WebGL context lost (GPU reset or heavy lag), reloading the page when the GPU recovers...");
+		eagError("Memory at context loss:{}", addMemoryToCrash().trim().replace(/\n/g, ", "));
 		try {
 			var parentEl = parentElement || rootElement;
 			note = document.createElement("div");
@@ -831,6 +833,30 @@ var webGLCrashStringCache = null;
 /**
  * @return {string}
  */
+/**
+ * Real memory numbers for crash reports: the Java side only knows a constant 1 GB
+ * @return {string}
+ */
+function addMemoryToCrash() {
+	var ret = "";
+	try {
+		if(heapArrayBuffer) {
+			ret += "\nwasm.directMemory = " + (((heapArrayBuffer.byteLength / 1048576.0) * 100) | 0) / 100 + " MiB";
+		}
+	}catch(e) {
+	}
+	try {
+		var pm = window.performance ? window.performance["memory"] : null;
+		if(pm) {
+			ret += "\njs.heapUsed = " + (((pm["usedJSHeapSize"] / 1048576.0) * 100) | 0) / 100 + " MiB";
+			ret += "\njs.heapTotal = " + (((pm["totalJSHeapSize"] / 1048576.0) * 100) | 0) / 100 + " MiB";
+			ret += "\njs.heapLimit = " + (((pm["jsHeapSizeLimit"] / 1048576.0) * 100) | 0) / 100 + " MiB";
+		}
+	}catch(e) {
+	}
+	return ret.length > 0 ? ret + "\n" : "";
+}
+
 function addWebGLToCrash() {
 	if(webGLCrashStringCache) {
 		return webGLCrashStringCache;
