@@ -14,3 +14,5 @@ Join a server from the in-game Multiplayer screen. The log line `Connection clos
 ## Known limits
 - Software OpenGL (llvmpipe) is slow: expect low FPS. It is only for functional testing (menus, joining servers), not performance.
 - In the sandbox this was prepared in, the runtime started and created a GL context over Xvfb, then crashed natively in libX11 (`_XSend`) right after audio init. That has not been seen on a real Codespace yet. If it happens: run `sh scripts/novnc/screenshot.sh`, and send the first lines of `desktopRuntime/hs_err_pid*.log`.
+
+- **Alpine Linux images (musl):** `setup.sh` and `start-desktop.sh` work there, but the game's native libraries are built for glibc, so the client probably will not start. Use the Debian-based devcontainer route (F1 -> Codespaces: Rebuild Container).
