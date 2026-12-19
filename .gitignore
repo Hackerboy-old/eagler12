@@ -26,3 +26,7 @@ wasm_gc_teavm/javascript/classes.wasm
 wasm_gc_teavm/javascript/classes.wasm.teadbg
 wasm_gc_teavm/javascript/eagruntime.js
 wasm_gc_teavm/javascript/classes.wasm-runtime*.js
+
+# JVM crash dumps
+hs_err_pid*.log
+desktopRuntime/core.*

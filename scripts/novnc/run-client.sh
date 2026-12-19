@@ -8,11 +8,12 @@ if ! command -v java >/dev/null 2>&1; then
   echo "  Alpine:  sudo apk add openjdk17      Debian/Ubuntu: sudo apt-get install -y openjdk-17-jdk"
   exit 1
 fi
-if [ -f /etc/alpine-release ]; then
-  echo "WARNING: this is Alpine Linux (musl libc). The game's bundled native libraries (LWJGL, ANGLE) are built for glibc and will most likely"
-  echo "fail to load with 'Error loading shared library ld-linux-x86-64.so.2'. Trying gcompat as a compatibility layer (untested);"
-  echo "if it still fails, use the Debian-based devcontainer route: F1 -> Codespaces: Rebuild Container."
-  sudo apk add gcompat libgcc libstdc++ >/dev/null 2>&1 || apk add gcompat libgcc libstdc++ >/dev/null 2>&1
+if [ -f /etc/alpine-release ] && [ "$FORCE" != "1" ]; then
+  echo "This is Alpine Linux (musl libc). The game's bundled native libraries (LWJGL, ANGLE) are built for glibc and crash at startup here"
+  echo "(tested: SIGSEGV in libjemalloc.so right after 'Starting Desktop Runtime')."
+  echo "Use the Debian-based devcontainer instead: press F1 -> 'Codespaces: Rebuild Container' on the test branch, then run this script again."
+  echo "(Set FORCE=1 to try anyway.)"
+  exit 1
 fi
 
 export LIBGL_ALWAYS_SOFTWARE=1 GALLIUM_DRIVER=llvmpipe
