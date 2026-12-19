@@ -96,27 +96,56 @@ public class EagRuntime {
 		return angleBackend;
 	}
 
+	private static long directBufferBytes = 0l;
+
+	private static synchronized void trackDirectBuffer(long delta) {
+		directBufferBytes += delta;
+	}
+
+	/**
+	 * Approximate number of bytes currently held by direct buffers that were allocated through this class. Direct buffers
+	 * are never garbage collected, so a value that keeps climbing while playing means something is not freeing them.
+	 */
+	public static synchronized long getDirectBufferBytes() {
+		return directBufferBytes;
+	}
+
 	public static ByteBuffer allocateByteBuffer(int length) {
-		return PlatformRuntime.allocateByteBuffer(length);
+		ByteBuffer ret = PlatformRuntime.allocateByteBuffer(length);
+		trackDirectBuffer(length);
+		return ret;
 	}
 
 	public static IntBuffer allocateIntBuffer(int length) {
-		return PlatformRuntime.allocateIntBuffer(length);
+		IntBuffer ret = PlatformRuntime.allocateIntBuffer(length);
+		trackDirectBuffer(length * 4l);
+		return ret;
 	}
 
 	public static FloatBuffer allocateFloatBuffer(int length) {
-		return PlatformRuntime.allocateFloatBuffer(length);
+		FloatBuffer ret = PlatformRuntime.allocateFloatBuffer(length);
+		trackDirectBuffer(length * 4l);
+		return ret;
 	}
 
 	public static void freeByteBuffer(ByteBuffer floatBuffer) {
+		if(floatBuffer != null) {
+			trackDirectBuffer(-(long)floatBuffer.capacity());
+		}
 		PlatformRuntime.freeByteBuffer(floatBuffer);
 	}
 
 	public static void freeIntBuffer(IntBuffer intBuffer) {
+		if(intBuffer != null) {
+			trackDirectBuffer(-(long)intBuffer.capacity() * 4l);
+		}
 		PlatformRuntime.freeIntBuffer(intBuffer);
 	}
 
 	public static void freeFloatBuffer(FloatBuffer byteBuffer) {
+		if(byteBuffer != null) {
+			trackDirectBuffer(-(long)byteBuffer.capacity() * 4l);
+		}
 		PlatformRuntime.freeFloatBuffer(byteBuffer);
 	}
 

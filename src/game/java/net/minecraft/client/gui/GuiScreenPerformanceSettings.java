@@ -27,7 +27,8 @@ public class GuiScreenPerformanceSettings extends GuiScreen {
 		for (int i = 0; i < 7; ++i) {
 			this.buttonList.add(new GuiButton(i, x, y + i * 24, 200, 20, label(i)));
 		}
-		this.buttonList.add(new GuiButton(200, x, this.height - 27, 200, 20, I18n.format("gui.done")));
+		this.buttonList.add(new GuiButton(7, x, this.height - 27, 120, 20, label(7)));
+		this.buttonList.add(new GuiButton(200, x + 124, this.height - 27, 76, 20, I18n.format("gui.done")));
 	}
 
 	private static String onOff(boolean b) {
@@ -51,8 +52,28 @@ public class GuiScreenPerformanceSettings extends GuiScreen {
 		case 6:
 			return I18n.format("eaglercraft.options.idleAiRangeOF") + ": "
 					+ (settings.idleAiRangeOF <= 0 ? I18n.format("options.off") : settings.idleAiRangeOF + "");
+		case 7:
+			return I18n.format("eaglercraft.options.lowMemoryPresetOF");
 		default:
 			return I18n.format("eaglercraft.options.performanceNote");
+		}
+	}
+
+	/**
+	 * One click set of the settings that hold the most memory (loaded chunks, GPU buffers, particles)
+	 */
+	private void applyLowMemoryPreset() {
+		settings.renderDistanceChunks = Math.min(settings.renderDistanceChunks, 3);
+		settings.particleSetting = 2;
+		settings.fancyGraphics = false;
+		settings.clouds = 0;
+		settings.entityShadows = false;
+		settings.enableDynamicLights = false;
+		settings.biomeBlendRadius = Math.min(settings.biomeBlendRadius, 1);
+		settings.acceleratedParticlesOF = true;
+		settings.saveOptions();
+		if (this.mc.renderGlobal != null) {
+			this.mc.renderGlobal.loadRenderers();
 		}
 	}
 
@@ -90,6 +111,9 @@ public class GuiScreenPerformanceSettings extends GuiScreen {
 			settings.idleAiRangeOF = IDLE_AI_RANGES[next];
 			break;
 		}
+		case 7:
+			applyLowMemoryPreset();
+			break;
 		case 200:
 			settings.saveOptions();
 			this.mc.displayGuiScreen(this.parentScreen);

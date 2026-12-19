@@ -7,7 +7,7 @@ public class RegionRenderCacheBuilder {
 	private final WorldRenderer[] worldRenderers = new WorldRenderer[BlockRenderLayer._VALUES.length];
 
 	public RegionRenderCacheBuilder() {
-		this.worldRenderers[BlockRenderLayer.SOLID.ordinal()] = new WorldRenderer(2097152);
+		this.worldRenderers[BlockRenderLayer.SOLID.ordinal()] = new WorldRenderer(1048576);
 		this.worldRenderers[BlockRenderLayer.CUTOUT.ordinal()] = new WorldRenderer(131072);
 		this.worldRenderers[BlockRenderLayer.CUTOUT_MIPPED.ordinal()] = new WorldRenderer(131072);
 		this.worldRenderers[BlockRenderLayer.TRANSLUCENT.ordinal()] = new WorldRenderer(262144);

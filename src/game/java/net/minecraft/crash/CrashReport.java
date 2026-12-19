@@ -75,6 +75,11 @@ public class CrashReport {
 				}
 			});
 		}
+		this.theReportCategory.setDetail("Direct buffers", new ICrashReportDetail<String>() {
+			public String call() {
+				return (EagRuntime.getDirectBufferBytes() / 1024L / 1024L) + " MB live (approximate)";
+			}
+		});
 		this.theReportCategory.setDetail("IntCache", new ICrashReportDetail<String>() {
 			public String call() throws Exception {
 				return IntCache.getCacheSizes();
