@@ -1,6 +1,9 @@
 package net.minecraft.client.gui;
 
 import java.io.IOException;
+import net.lax1dude.eaglercraft.internal.buffer.ByteBuffer;
+import java.util.ArrayList;
+import java.util.List;
 
 import net.lax1dude.eaglercraft.PauseMenuCustomizeState;
 import net.lax1dude.eaglercraft.minecraft.GuiButtonWithStupidIcons;
@@ -27,6 +30,10 @@ public class GuiIngameMenu extends GuiScreen implements GuiYesNoCallback {
 
 	private GuiButtonNotifBell notifBellButton;
 	private GuiButton lanButtonRef;
+
+	// TEMPORARY: memory stress test buttons (remove once the memory crash is sorted out)
+	private static final List<ByteBuffer> tempHeldBuffers = new ArrayList<ByteBuffer>();
+	private static final int TEMP_CHUNK_MB = 64;
 	private GuiVoiceMenu voiceMenu;
 
 	public GuiIngameMenu() {
@@ -103,6 +110,14 @@ public class GuiIngameMenu extends GuiScreen implements GuiYesNoCallback {
 			}
 		}
 		
+		// TEMPORARY: sits next to Options (or next to the LAN/Discord button when that one is shown)
+		{
+			int tempX = (lanButton == null) ? this.width / 2 + 2 : this.width / 2 + 104;
+			int tempY = this.height / 4 + 96 - 16;
+			this.buttonList.add(new GuiButton(98, tempX, tempY, 62, 20, "+" + TEMP_CHUNK_MB + "MB"));
+			this.buttonList.add(new GuiButton(99, tempX + 64, tempY, 34, 20, "Free"));
+		}
+
 		if (PauseMenuCustomizeState.serverInfoMode != PauseMenuCustomizeState.DISCORD_MODE_NONE) {
 			this.buttonList.add(new GuiButtonWithStupidIcons(9, this.width / 2 - 100, this.height / 4 + 72 - 16,
 					PauseMenuCustomizeState.serverInfoButtonText, PauseMenuCustomizeState.icon_serverInfo_L,
@@ -206,6 +221,22 @@ public class GuiIngameMenu extends GuiScreen implements GuiYesNoCallback {
 		case 11:
 			this.mc.displayGuiScreen(new GuiScreenNotifications(this));
 			break;
+		case 98: {
+			// TEMPORARY: hold another chunk of direct memory and touch every page so it is really committed
+			ByteBuffer held = EagRuntime.allocateByteBuffer(TEMP_CHUNK_MB * 1024 * 1024);
+			for (int i = 0; i < held.capacity(); i += 4096) {
+				held.put(i, (byte) 1);
+			}
+			tempHeldBuffers.add(held);
+			break;
+		}
+		case 99:
+			// TEMPORARY: release everything the +MB button grabbed
+			for (int i = 0; i < tempHeldBuffers.size(); ++i) {
+				EagRuntime.freeByteBuffer(tempHeldBuffers.get(i));
+			}
+			tempHeldBuffers.clear();
+			break;
 		}
 	}
 
@@ -233,6 +264,9 @@ public class GuiIngameMenu extends GuiScreen implements GuiYesNoCallback {
 		String titleStr = I18n.format("menu.game", new Object[0]);
 		int titleStrWidth = fontRendererObj.getStringWidth(titleStr);
 		this.drawString(this.fontRendererObj, titleStr, (this.width - titleStrWidth) / 2, 40, 16777215);
+		// TEMPORARY memory test read-out
+		this.drawCenteredString(this.fontRendererObj, "TEMP memory test: holding " + (tempHeldBuffers.size() * TEMP_CHUNK_MB)
+				+ " MB (F3 shows total direct buffers)", this.width / 2, 54, 16776960);
 		try {
 			if (voiceMenuActive()) {
 				if (voiceMenu.isBlockingInput()) {
