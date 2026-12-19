@@ -10,6 +10,7 @@ import java.net.URLStreamHandler;
 
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
+import org.lwjgl.openal.ALC11;
 
 import net.lax1dude.eaglercraft.internal.paulscode.lwjgl3.LibraryLWJGLOpenAL;
 import net.minecraft.client.Minecraft;
@@ -62,60 +63,113 @@ public class PlatformAudio {
 
 		@Override
 		public void pause(boolean setPaused) {
-			if (setPaused) {
-				if (!paused) {
-					sndSystem.pause(sourceName);
-					paused = true;
+			if (sndSystem == null) {
+				return;
+			}
+			try {
+				if (setPaused) {
+					if (!paused) {
+						sndSystem.pause(sourceName);
+						paused = true;
+					}
+				} else {
+					if (paused) {
+						sndSystem.play(sourceName);
+						paused = false;
+					}
 				}
-			} else {
-				if (paused) {
-					sndSystem.play(sourceName);
-					paused = false;
-				}
+			} catch (Throwable t) {
+				audioFailed(t);
 			}
 		}
 
 		@Override
 		public void repeat(boolean en) {
-			sndSystem.setLooping(sourceName, en);
+			if (sndSystem == null) {
+				return;
+			}
+			try {
+				sndSystem.setLooping(sourceName, en);
+			} catch (Throwable t) {
+				audioFailed(t);
+			}
 		}
 
 		@Override
 		public void restart() {
 			this.stall = PlatformRuntime.steadyTimeMillis();
-			sndSystem.rewind(sourceName);
-			sndSystem.play(sourceName);
-			paused = false;
+			if (sndSystem == null) {
+				return;
+			}
+			try {
+				sndSystem.rewind(sourceName);
+				sndSystem.play(sourceName);
+				paused = false;
+			} catch (Throwable t) {
+				audioFailed(t);
+			}
 		}
 
 		@Override
 		public void move(float x, float y, float z) {
-			sndSystem.setPosition(sourceName, x, y, z);
+			if (sndSystem == null) {
+				return;
+			}
+			try {
+				sndSystem.setPosition(sourceName, x, y, z);
+			} catch (Throwable t) {
+				audioFailed(t);
+			}
 		}
 
 		@Override
 		public void pitch(float f) {
-			sndSystem.setPitch(sourceName, f);
+			if (sndSystem == null) {
+				return;
+			}
+			try {
+				sndSystem.setPitch(sourceName, f);
+			} catch (Throwable t) {
+				audioFailed(t);
+			}
 		}
 
 		@Override
 		public void gain(float f) {
-			sndSystem.setVolume(sourceName, f);
+			if (sndSystem == null) {
+				return;
+			}
+			try {
+				sndSystem.setVolume(sourceName, f);
+			} catch (Throwable t) {
+				audioFailed(t);
+			}
 		}
 
 		@Override
 		public void end() {
-			sndSystem.stop(sourceName);
-			paused = false;
+			if (sndSystem == null) {
+				return;
+			}
+			try {
+				sndSystem.stop(sourceName);
+				paused = false;
+			} catch (Throwable t) {
+				audioFailed(t);
+			}
 		}
 
 		@Override
 		public boolean shouldFree() {
-			return !paused && !sndSystem.playing(sourceName) && PlatformRuntime.steadyTimeMillis() - this.stall > 250l; // TODO:
-																														// I
-																														// hate
-																														// this
-																														// hack
+			if (sndSystem == null) {
+				return true; // no audio: nothing to wait for, let the game drop the handle
+			}
+			try {
+				return !paused && !sndSystem.playing(sourceName) && PlatformRuntime.steadyTimeMillis() - this.stall > 250l; // TODO: I hate this hack
+			} catch (Throwable t) {
+				audioFailed(t);
+				return true;
+			}
 		}
 
 	}
@@ -206,6 +260,20 @@ public class PlatformAudio {
 					}
 				}
 			});
+			// No sound card (VM, container, headless box): opening the OpenAL device fails, SoundSystem then waits 30s to start
+			// and ends up half-dead, which used to crash the game loop later. Probe first and run without sound instead.
+			long probeDevice = 0l;
+			try {
+				probeDevice = ALC11.alcOpenDevice((String) null);
+			} catch (Throwable t) {
+				probeDevice = 0l;
+			}
+			if (probeDevice == 0l) {
+				logger.warn("No audio output device found, running without sound.");
+				sndSystem = null;
+				return;
+			}
+			ALC11.alcCloseDevice(probeDevice);
 			sndSystem = new SoundSystem();
 		} catch (Throwable t) {
 			logger.error("Could not initialize Paulscode SoundSystem! Is this system's OpenAL installed correctly?");
@@ -214,9 +282,26 @@ public class PlatformAudio {
 		}
 	}
 
+	/** Any failure inside SoundSystem turns sound off for the rest of the session instead of crashing the game loop. */
+	private static void audioFailed(Throwable t) {
+		if (sndSystem != null) {
+			logger.error("Audio failed, continuing without sound.");
+			logger.error(t);
+			SoundSystem dead = sndSystem;
+			sndSystem = null;
+			try {
+				dead.cleanup();
+			} catch (Throwable ignored) {
+			}
+		}
+	}
+
 	static void platformShutdown() {
 		if (sndSystem != null) {
-			sndSystem.cleanup();
+			try {
+				sndSystem.cleanup();
+			} catch (Throwable ignored) {
+			}
 			sndSystem = null;
 		}
 	}
@@ -238,16 +323,21 @@ public class PlatformAudio {
 			f1 *= volume;
 		}
 
-		String srcName = "src" + ++sourceCounter;
-		sndSystem.newSource(false, srcName, ((PaulscodeAudioResource) track).resourceLoc,
-				((PaulscodeAudioResource) track).resourceLoc.getPath(), false, x, y, z, 2, f1);
-		sndSystem.setTemporary(srcName, true);
-		sndSystem.setPitch(srcName, pitch);
-		sndSystem.setVolume(srcName, volume);
-		sndSystem.setLooping(srcName, repeat);
-		sndSystem.play(srcName);
+		try {
+			String srcName = "src" + ++sourceCounter;
+			sndSystem.newSource(false, srcName, ((PaulscodeAudioResource) track).resourceLoc,
+					((PaulscodeAudioResource) track).resourceLoc.getPath(), false, x, y, z, 2, f1);
+			sndSystem.setTemporary(srcName, true);
+			sndSystem.setPitch(srcName, pitch);
+			sndSystem.setVolume(srcName, volume);
+			sndSystem.setLooping(srcName, repeat);
+			sndSystem.play(srcName);
 
-		return new PaulscodeAudioHandle(srcName);
+			return new PaulscodeAudioHandle(srcName);
+		} catch (Throwable t) {
+			audioFailed(t);
+			return null;
+		}
 	}
 
 	public static IAudioHandle beginPlaybackStatic(IAudioResource track, float volume, float pitch, boolean repeat) {
@@ -255,16 +345,21 @@ public class PlatformAudio {
 			return null;
 		}
 
-		String srcName = "src" + ++sourceCounter;
-		sndSystem.newSource(false, srcName, ((PaulscodeAudioResource) track).resourceLoc,
-				((PaulscodeAudioResource) track).resourceLoc.getPath(), false, 0.0f, 0.0f, 0.0f, 0, 0.0f);
-		sndSystem.setTemporary(srcName, true);
-		sndSystem.setPitch(srcName, pitch);
-		sndSystem.setVolume(srcName, volume);
-		sndSystem.setLooping(srcName, repeat);
-		sndSystem.play(srcName);
+		try {
+			String srcName = "src" + ++sourceCounter;
+			sndSystem.newSource(false, srcName, ((PaulscodeAudioResource) track).resourceLoc,
+					((PaulscodeAudioResource) track).resourceLoc.getPath(), false, 0.0f, 0.0f, 0.0f, 0, 0.0f);
+			sndSystem.setTemporary(srcName, true);
+			sndSystem.setPitch(srcName, pitch);
+			sndSystem.setVolume(srcName, volume);
+			sndSystem.setLooping(srcName, repeat);
+			sndSystem.play(srcName);
 
-		return new PaulscodeAudioHandle(srcName);
+			return new PaulscodeAudioHandle(srcName);
+		} catch (Throwable t) {
+			audioFailed(t);
+			return null;
+		}
 	}
 
 	public static void setListener(float x, float y, float z, float pitchDegrees, float yawDegrees) {
@@ -281,8 +376,12 @@ public class PlatformAudio {
 		float f9 = f3 * f4;
 		float f10 = f2 * f6;
 		float f11 = f3 * f6;
-		sndSystem.setListenerPosition(x, y, z);
-		sndSystem.setListenerOrientation(f8, f5, f9, f10, f7, f11);
+		try {
+			sndSystem.setListenerPosition(x, y, z);
+			sndSystem.setListenerOrientation(f8, f5, f9, f10, f7, f11);
+		} catch (Throwable t) {
+			audioFailed(t);
+		}
 	}
 
 	public static void setMicVol(float vol) {
