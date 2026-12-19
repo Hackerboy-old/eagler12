@@ -393,7 +393,7 @@ public class PlatformInput {
 	}
 
 	public static boolean keyboardIsKeyDown(int key) {
-		if (glfwGetKey(win, functionKeyModifier) == GLFW_PRESS) {
+		if (functionKeyModifier > 0 && glfwGetKey(win, functionKeyModifier) == GLFW_PRESS) {
 			if (key >= GLFW_KEY_1 && key <= GLFW_KEY_9) {
 				return false;
 			}
@@ -401,7 +401,12 @@ public class PlatformInput {
 				key = key - GLFW_KEY_F1 + GLFW_KEY_1;
 			}
 		}
-		return glfwGetKey(win, KeyboardConstants.getGLFWKeyFromEagler(key)) == GLFW_PRESS;
+		int glfwKey = KeyboardConstants.getGLFWKeyFromEagler(key);
+		if (glfwKey <= 0) {
+			// unbound / unmapped key (code 0): glfwGetKey(0) raises "GLFW Error #65539: Invalid key 0" on every call
+			return false;
+		}
+		return glfwGetKey(win, glfwKey) == GLFW_PRESS;
 	}
 
 	public static boolean keyboardIsRepeatEvent() {
