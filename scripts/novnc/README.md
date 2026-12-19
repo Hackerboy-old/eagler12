@@ -2,12 +2,12 @@
 
 A Codespace has no screen, so the desktop runtime is shown through a virtual display that you view in the browser (noVNC).
 
-1. `sh scripts/novnc/setup.sh` (once)
+1. `sh scripts/novnc/setup.sh` (once). It detects apt, dnf, yum, apk, zypper or pacman. On other images (for example Azure Linux with `tdnf`) use the devcontainer route below.
 2. `sh scripts/novnc/start-desktop.sh`
 3. In the **PORTS** tab open port **6080**, add `/vnc.html` to the URL, click **Connect**.
 4. `sh scripts/novnc/run-client.sh` (first run compiles; the game appears in the noVNC window)
 
-Alternative: rebuild the Codespace with `.devcontainer/devcontainer.json` from this branch (adds the `desktop-lite` noVNC desktop on port 6080).
+Alternative (works on any image): in the Codespace press F1, run **Codespaces: Rebuild Container**, with `.devcontainer/devcontainer.json` from this branch (adds the `desktop-lite` noVNC desktop on port 6080).
 
 Join a server from the in-game Multiplayer screen. The log line `Connection closed: ... (code=..., reason=...)` in the terminal says why a connection ended.
 

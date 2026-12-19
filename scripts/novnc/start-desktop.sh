@@ -7,7 +7,12 @@ sleep 2
 DISPLAY=:1 fluxbox >/tmp/fluxbox.log 2>&1 &
 x11vnc -display :1 -forever -shared -nopw -rfbport 5900 -localhost >/tmp/x11vnc.log 2>&1 &
 sleep 1
-NOVNC_DIR=/usr/share/novnc
+NOVNC_DIR=""
+for d in /usr/share/novnc /usr/share/webapps/novnc /opt/novnc "$HOME/noVNC"; do [ -f "$d/vnc.html" ] && NOVNC_DIR="$d" && break; done
+if [ -z "$NOVNC_DIR" ]; then
+  echo "noVNC web files not found, downloading them from GitHub..."
+  git clone --depth 1 https://github.com/novnc/noVNC "$HOME/noVNC" >/dev/null 2>&1 && NOVNC_DIR="$HOME/noVNC"
+fi
 websockify --web "$NOVNC_DIR" 6080 localhost:5900 >/tmp/novnc.log 2>&1 &
 sleep 1
 echo "noVNC is up. In the Codespaces PORTS tab open port 6080, then add /vnc.html (or /vnc_lite.html) and click Connect."
