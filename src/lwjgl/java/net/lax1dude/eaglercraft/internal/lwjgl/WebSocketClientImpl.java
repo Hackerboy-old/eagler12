@@ -1,8 +1,12 @@
 package net.lax1dude.eaglercraft.internal.lwjgl;
 
+import java.net.Inet4Address;
+import java.net.InetAddress;
 import java.net.URI;
+import java.net.UnknownHostException;
 import java.nio.ByteBuffer;
 
+import org.java_websocket.client.DnsResolver;
 import org.java_websocket.client.WebSocketClient;
 import org.java_websocket.drafts.Draft;
 import org.java_websocket.drafts.Draft_6455;
@@ -39,6 +43,23 @@ class WebSocketClientImpl extends WebSocketClient {
 		// does not answer websocket pings, which browsers never send. The game has its own keepalive packets.
 		this.setConnectionLostTimeout(0);
 		this.setTcpNoDelay(true);
+		// Resolve every address and try an IPv4 one first: the default resolver takes whichever address comes first, and on
+		// hosts with a broken IPv6 route (Codespaces, some containers/VPNs) that gives "Network is unreachable" on every server.
+		this.setDnsResolver(new DnsResolver() {
+			@Override
+			public InetAddress resolve(URI uri) throws UnknownHostException {
+				InetAddress[] all = InetAddress.getAllByName(uri.getHost());
+				InetAddress pick = all[0];
+				for(InetAddress addr : all) {
+					if(addr instanceof Inet4Address) {
+						pick = addr;
+						break;
+					}
+				}
+				DesktopWebSocketClient.logger.info("Resolved {} to {} address(es), connecting to {}", uri.getHost(), all.length, pick);
+				return pick;
+			}
+		});
 		this.connect();
 	}
 
