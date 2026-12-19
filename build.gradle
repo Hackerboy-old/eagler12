@@ -72,6 +72,10 @@ tasks.register('runclient', JavaExec) {
     if (System.getProperty("os.name").toLowerCase().contains("mac")) {
         jvmArgs '-XstartOnFirstThread'
     }
+    // set by scripts/novnc/run-client.sh: containers with a half-disabled IPv6 stack give "Network is unreachable" on every connect
+    if (System.getenv("EAGLER_PREFER_IPV4") != null) {
+        jvmArgs '-Djava.net.preferIPv4Stack=true'
+    }
 
     workingDir "./desktopRuntime"
     main 'net.lax1dude.eaglercraft.internal.MainClass'

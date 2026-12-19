@@ -47,4 +47,5 @@ export LD_LIBRARY_PATH="$PWD/desktopRuntime:$LD_LIBRARY_PATH"
 # hide-renderdoc: skip the RenderDoc dialog. opengles + gles=300: ANGLE on the system Mesa (software) GL, the only combination that gets a context without a GPU.
 ARGS="hide-renderdoc opengles gles=300 $*"
 # 'sh ./gradlew' instead of './gradlew': the wrapper file is not marked executable in git
+export EAGLER_PREFER_IPV4=1
 exec sh ./gradlew runclient -PeaglerArgs="$ARGS"
