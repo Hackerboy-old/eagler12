@@ -176,6 +176,26 @@ public class NbtTagValue {
         }
     }
 
+    public boolean matchesValue(String s) {
+        if (s == null) {
+            return false;
+        }
+        switch (this.type) {
+        case 0:
+            return s.equals(this.value);
+        case 1:
+            return this.matchesPattern(s, this.value);
+        case 2:
+            return this.matchesPattern(s.toLowerCase(), this.value);
+        case 3:
+            return this.matchesRegex(s, this.value);
+        case 4:
+            return this.matchesRegex(s.toLowerCase(), this.value);
+        default:
+            throw new IllegalArgumentException("Unknown NbtTagValue type: " + this.type);
+        }
+    }
+
     private boolean matchesPattern(String p_matchesPattern_1_, String p_matchesPattern_2_) {
         return StrUtils.equalsMask(p_matchesPattern_1_, p_matchesPattern_2_, '*', '?');
     }

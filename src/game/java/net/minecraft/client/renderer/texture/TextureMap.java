@@ -26,6 +26,7 @@ import net.minecraft.crash.ICrashReportDetail;
 import net.minecraft.util.ReportedException;
 import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.MathHelper;
+import net.optifine.ConnectedTextures;
 import net.optifine.CustomItems;
 
 import org.apache.logging.log4j.LogManager;
@@ -89,6 +90,7 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
 	}
 
 	public void loadTextureAtlas(IResourceManager resourceManager) {
+		ConnectedTextures.updateIcons(this);
 		CustomItems.updateIcons(this);
 		int i = Minecraft.getGLMaximumTextureSize();
 		Stitcher stitcher = new Stitcher(i, i, 0, this.mipmapLevels);
@@ -243,6 +245,16 @@ public class TextureMap extends AbstractTexture implements ITickableTextureObjec
 		}
 
 		PlatformOpenGL._wglBindFramebuffer(_GL_FRAMEBUFFER, null);
+		ConnectedTextures.afterStitch(this);
+	}
+
+	public TextureAtlasSprite getSpriteSafe(String iconName) {
+		ResourceLocation resourcelocation = new ResourceLocation(iconName);
+		return this.mapRegisteredSprites.get(resourcelocation.toString());
+	}
+
+	public java.util.Collection<TextureAtlasSprite> getUploadedSprites() {
+		return this.mapUploadedSprites.values();
 	}
 
 	public ResourceLocation getResourceLocation(TextureAtlasSprite p_184396_1_) {

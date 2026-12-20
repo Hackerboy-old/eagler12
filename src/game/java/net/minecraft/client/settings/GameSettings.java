@@ -200,6 +200,7 @@ public class GameSettings {
 	
 	public boolean customItemsOF = true;
 	public boolean customSkyOF = true;
+	public boolean connectedTexturesOF = true;
 	public boolean enableDynamicLights = false;
 	public boolean acceleratedParticlesOF = true;
 	public boolean fastSortOF = true;
@@ -541,6 +542,11 @@ public class GameSettings {
 			CustomSky.update();
 		}
 
+		if (settingsOption == GameSettings.Options.OF_CONNECTED_TEXTURES) {
+			this.connectedTexturesOF = !this.connectedTexturesOF;
+			this.mc.scheduleResourcesRefresh();
+		}
+
 		if (settingsOption == GameSettings.Options.OF_CUSTOM_ITEMS) {
 			this.customItemsOF = !this.customItemsOF;
 			this.mc.renderGlobal.loadRenderers();
@@ -628,6 +634,8 @@ public class GameSettings {
 			return this.fog;
 		case OF_CUSTOM_ITEMS:
 			return this.customItemsOF;
+		case OF_CONNECTED_TEXTURES:
+			return this.connectedTexturesOF;
 		case EAGLER_DYNAMIC_LIGHTS:
 			return this.enableDynamicLights;
 
@@ -1090,6 +1098,10 @@ public class GameSettings {
 						this.customSkyOF = "true".equals(s2);
 					}
 
+					if ("connectedTexturesOF".equals(s1)) {
+						this.connectedTexturesOF = "true".equals(s2);
+					}
+
 					if ("customItemsOF".equals(s1)) {
 						this.customItemsOF = "true".equals(s2);
 					}
@@ -1301,6 +1313,7 @@ public class GameSettings {
 			printwriter.println("hudCoords:" + this.hudCoords);
 			printwriter.println("fog:" + this.fog);
 			printwriter.println("customItemsOF:" + this.customItemsOF);
+			printwriter.println("connectedTexturesOF:" + this.connectedTexturesOF);
 			printwriter.println("customSkyOF:" + this.customSkyOF);
 			printwriter.println("enableDynamicLights:" + this.enableDynamicLights);
 			printwriter.println("acceleratedParticlesOF:" + this.acceleratedParticlesOF);
@@ -1485,6 +1498,7 @@ public class GameSettings {
 		HUD_COORDS("options.hud.coords", false, true),
 		FOG("options.fog", false, true),
 		OF_CUSTOM_ITEMS("options.customItemsOF", false, true),
+		OF_CONNECTED_TEXTURES("options.connectedTexturesOF", false, true),
 		OF_CUSTOM_SKIES("options.customSkyOF", false, true),
 		EAGLER_DYNAMIC_LIGHTS("options.dynamicLights", false, true),
 		OF_ACCEL_PARTICLES("options.acceleratedParticlesOF", false, true),

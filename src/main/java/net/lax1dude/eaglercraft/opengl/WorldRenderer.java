@@ -249,6 +249,18 @@ public class WorldRenderer {
 		this.vertexFormat = state.getVertexFormat();
 	}
 
+	public net.optifine.render.RenderEnv renderEnv = null;
+
+	public net.optifine.render.RenderEnv getRenderEnv(net.minecraft.block.state.IBlockState state,
+			net.minecraft.util.math.BlockPos pos) {
+		if (this.renderEnv == null) {
+			this.renderEnv = new net.optifine.render.RenderEnv(state, pos);
+		} else {
+			this.renderEnv.reset(state, pos);
+		}
+		return this.renderEnv;
+	}
+
 	public void reset() {
 		this.vertexCount = 0;
 		this.byteBuffer.clear();

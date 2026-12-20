@@ -23,6 +23,8 @@ import net.minecraft.util.math.MathHelper;
 import net.minecraft.util.math.Vec3d;
 import net.minecraft.util.math.Vec3i;
 import net.minecraft.world.IBlockAccess;
+import net.optifine.model.BlockModelCustomizer;
+import net.optifine.render.RenderEnv;
 
 public class BlockModelRenderer {
 	private final BlockColors blockColors;
@@ -60,11 +62,14 @@ public class BlockModelRenderer {
 		float[] afloat = new float[EnumFacing._VALUES.length * 2];
 		BitSet bitset = new BitSet(3);
 		BlockModelRenderer.AmbientOcclusionFace blockmodelrenderer$ambientocclusionface = new BlockModelRenderer.AmbientOcclusionFace();
+		RenderEnv renderenv = buffer.getRenderEnv(stateIn, posIn);
 
 		EnumFacing[] values = EnumFacing._VALUES;
 		for (int i = 0; i < values.length; i++) {
 			EnumFacing enumfacing = values[i];
 			List<BakedQuad> list = modelIn.getQuads(stateIn, enumfacing, rand);
+			list = BlockModelCustomizer.getRenderQuads(list, worldIn, stateIn, posIn, enumfacing, null, rand,
+					renderenv);
 
 			if (!list.isEmpty() && (!checkSides || stateIn.shouldSideBeRendered(worldIn, posIn, enumfacing))) {
 				this.renderQuadsSmooth(worldIn, stateIn, posIn, buffer, list, afloat, bitset,
@@ -74,6 +79,7 @@ public class BlockModelRenderer {
 		}
 
 		List<BakedQuad> list1 = modelIn.getQuads(stateIn, (EnumFacing) null, rand);
+		list1 = BlockModelCustomizer.getRenderQuads(list1, worldIn, stateIn, posIn, null, null, rand, renderenv);
 
 		if (!list1.isEmpty()) {
 			this.renderQuadsSmooth(worldIn, stateIn, posIn, buffer, list1, afloat, bitset,
@@ -88,11 +94,14 @@ public class BlockModelRenderer {
 			WorldRenderer buffer, boolean checkSides, long rand) {
 		boolean flag = false;
 		BitSet bitset = new BitSet(3);
+		RenderEnv renderenv = buffer.getRenderEnv(stateIn, posIn);
 
 		EnumFacing[] values = EnumFacing._VALUES;
 		for (int j = 0; j < values.length; j++) {
 			EnumFacing enumfacing = values[j];
 			List<BakedQuad> list = modelIn.getQuads(stateIn, enumfacing, rand);
+			list = BlockModelCustomizer.getRenderQuads(list, worldIn, stateIn, posIn, enumfacing, null, rand,
+					renderenv);
 
 			if (!list.isEmpty() && (!checkSides || stateIn.shouldSideBeRendered(worldIn, posIn, enumfacing))) {
 				int i = stateIn.getPackedLightmapCoords(worldIn, posIn.offset(enumfacing));
@@ -102,6 +111,7 @@ public class BlockModelRenderer {
 		}
 
 		List<BakedQuad> list1 = modelIn.getQuads(stateIn, (EnumFacing) null, rand);
+		list1 = BlockModelCustomizer.getRenderQuads(list1, worldIn, stateIn, posIn, null, null, rand, renderenv);
 
 		if (!list1.isEmpty()) {
 			this.renderQuadsFlat(worldIn, stateIn, posIn, -1, true, buffer, list1, bitset);

@@ -202,6 +202,72 @@ public class Config {
     	return gameSettings.customItemsOF;
     }
 	
+	public static boolean isConnectedTextures() {
+		return gameSettings.connectedTexturesOF;
+	}
+
+	public static boolean isConnectedTexturesFancy() {
+		return gameSettings.connectedTexturesOF;
+	}
+
+	public static boolean isBetterGrass() {
+		return false;
+	}
+
+	public static boolean isTreesSmart() {
+		return false;
+	}
+
+	public static int[] addIntToArray(int[] a, int v) {
+		if (a == null) {
+			throw new NullPointerException("The given array is NULL");
+		}
+		int[] r = new int[a.length + 1];
+		System.arraycopy(a, 0, r, 0, a.length);
+		r[a.length] = v;
+		return r;
+	}
+
+	public static int[] toPrimitive(Integer[] a) {
+		if (a == null) {
+			return null;
+		}
+		int[] r = new int[a.length];
+		for (int i = 0; i < r.length; ++i) {
+			r[i] = a[i].intValue();
+		}
+		return r;
+	}
+
+	public static boolean isSameOne(Object o, Object[] arr) {
+		if (arr == null) {
+			return false;
+		}
+		for (int i = 0; i < arr.length; ++i) {
+			if (o == arr[i]) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	public static int intHash(int v) {
+		v = v ^ 61 ^ v >> 16;
+		v = v + (v << 3);
+		v = v ^ v >> 4;
+		v = v * 668265261;
+		v = v ^ v >> 15;
+		return v;
+	}
+
+	public static int getRandom(net.minecraft.util.math.BlockPos pos, int salt) {
+		int i = intHash(salt + 37);
+		i = intHash(i + pos.getX());
+		i = intHash(i + pos.getZ());
+		i = intHash(i + pos.getY());
+		return i;
+	}
+
 	public static boolean isCustomSky() {
 		return gameSettings.customSkyOF;
 	}

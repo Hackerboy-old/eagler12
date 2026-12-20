@@ -26,6 +26,7 @@ public class GuiVideoSettings extends GuiScreen {
 			GameSettings.Options.ENTITY_SHADOWS, GameSettings.Options.FOG, GameSettings.Options.FNAW_SKINS,
 			GameSettings.Options.HUD_FPS, GameSettings.Options.HUD_COORDS, GameSettings.Options.CHUNK_UPDATES, GameSettings.Options.CHUNK_FIX,
 			GameSettings.Options.OF_CUSTOM_ITEMS, GameSettings.Options.OF_CUSTOM_SKIES,
+			GameSettings.Options.OF_CONNECTED_TEXTURES,
 			GameSettings.Options.EAGLER_DYNAMIC_LIGHTS,
 			GameSettings.Options.BIOME_BLEND_RADIUS,
 			GameSettings.Options.PARTICLE_CULLING };
