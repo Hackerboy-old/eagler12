@@ -320,16 +320,47 @@ public class PlatformAudio {
 		return buffer;
 	}
 
+	/**
+	 * Decoded audio is 32-bit float PCM, so it is big. Keep the cache under a fixed
+	 * size and drop the least recently used sounds first. The size is estimated
+	 * assuming stereo, which is an upper bound.
+	 */
+	private static final long SOUND_CACHE_MAX_BYTES = 32l * 1024l * 1024l;
+
+	private static void trimSoundCache() {
+		long total = 0l;
+		for(BrowserAudioResource r : soundCache.values()) {
+			if(r.buffer != null) {
+				total += (long) r.buffer.getLength() * 8l;
+			}
+		}
+		while(total > SOUND_CACHE_MAX_BYTES && !soundCache.isEmpty()) {
+			String oldestKey = null;
+			long oldest = Long.MAX_VALUE;
+			for(Map.Entry<String, BrowserAudioResource> e : soundCache.entrySet()) {
+				if(e.getValue().cacheHit < oldest) {
+					oldest = e.getValue().cacheHit;
+					oldestKey = e.getKey();
+				}
+			}
+			BrowserAudioResource removed = soundCache.remove(oldestKey);
+			if(removed != null && removed.buffer != null) {
+				total -= (long) removed.buffer.getLength() * 8l;
+			}
+		}
+	}
+
 	public static void clearAudioCache() {
 		long millis = PlatformRuntime.steadyTimeMillis();
 		if(millis - cacheFreeTimer > 30000l) {
 			cacheFreeTimer = millis;
 			Iterator<BrowserAudioResource> itr = soundCache.values().iterator();
 			while(itr.hasNext()) {
-				if(millis - itr.next().cacheHit > 600000l) { // 10 minutes
+				if(millis - itr.next().cacheHit > 120000l) { // 2 minutes
 					itr.remove();
 				}
 			}
+			trimSoundCache();
 		}
 		if(millis - activeFreeTimer > 700l) {
 			activeFreeTimer = millis;
