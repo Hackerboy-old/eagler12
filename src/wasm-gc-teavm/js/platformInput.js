@@ -566,6 +566,7 @@ async function initPlatformInput(inputImports) {
 	}
 
 	var manualSyncTimer = 0;
+	var uncappedFrameCounter = 0;
 
 	/**
 	 * @param {number} fpsLimit
@@ -628,6 +629,12 @@ async function initPlatformInput(inputImports) {
 			}else {
 				if(fpsLimit <= 0) {
 					manualSyncTimer = 0;
+					// Unlimited FPS with VSync off submits frames with no pacing, which can swamp a weak
+					// GPU until the browser drops the graphics context. Every few frames, wait for the
+					// display once so the GPU queue can never grow without bound.
+					if(vsyncSupport && (++uncappedFrameCounter % 3) === 0) {
+						return asyncRequestAnimationFrame();
+					}
 					return swapDelayImpl();
 				}else {
 					return syncDelay(fpsLimit);
