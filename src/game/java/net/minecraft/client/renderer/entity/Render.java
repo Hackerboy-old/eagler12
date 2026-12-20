@@ -46,6 +46,15 @@ public abstract class Render<T extends Entity> {
 	}
 
 	public boolean shouldRender(T livingEntity, ICamera camera, double camX, double camY, double camZ) {
+		// Cheap distance test first: it avoids building a bounding box for every far away entity each frame.
+		if (!livingEntity.isInRangeToRender3d(camX, camY, camZ)) {
+			return false;
+		}
+
+		if (livingEntity.ignoreFrustumCheck) {
+			return true;
+		}
+
 		AxisAlignedBB axisalignedbb = livingEntity.getRenderBoundingBox().expandXyz(0.5D);
 
 		if (axisalignedbb.hasNaN() || axisalignedbb.getAverageEdgeLength() == 0.0D) {
@@ -54,8 +63,7 @@ public abstract class Render<T extends Entity> {
 					livingEntity.posZ + 2.0D);
 		}
 
-		return livingEntity.isInRangeToRender3d(camX, camY, camZ)
-				&& (livingEntity.ignoreFrustumCheck || camera.isBoundingBoxInFrustum(axisalignedbb));
+		return camera.isBoundingBoxInFrustum(axisalignedbb);
 	}
 
 	/**

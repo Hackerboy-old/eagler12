@@ -1291,7 +1291,21 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 	}
 
 	public void updateChunks(long finishTimeNano) {
-		finishTimeNano = (long)((double)finishTimeNano + 1.0E8D);
+		// Extra time allowed for rebuilding chunks on top of the frame budget. It used to be a flat 100 ms,
+		// which made single frames hitch badly on slow machines. Scale it with how well the game is
+		// running so a struggling device spends less of each frame on chunk rebuilds.
+		int fps = Minecraft.getDebugFPS();
+		long extraNanos;
+		if (fps <= 0) {
+			extraNanos = 12000000L;
+		} else if (fps < 20) {
+			extraNanos = 2000000L;
+		} else if (fps < 40) {
+			extraNanos = 5000000L;
+		} else {
+			extraNanos = 12000000L;
+		}
+		finishTimeNano += extraNanos;
         this.displayListEntitiesDirty |= this.renderDispatcher.updateChunks(finishTimeNano);
 
         if (this.chunksToUpdateForced.size() > 0) {
