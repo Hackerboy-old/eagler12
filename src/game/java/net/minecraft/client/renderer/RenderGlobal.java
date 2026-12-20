@@ -1223,6 +1223,32 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 			GlStateManager.enableFog();
 			GlStateManager.popMatrix();
 			GlStateManager.disableTexture2D();
+
+			if (!this.mc.gameSettings.fog && CustomSky.hasSkyLayers(this.theWorld)) {
+				// With fog off the world simply ends at the render distance. Custom sky packs draw a
+				// hazy lower half meant to be hidden by fog and terrain, which shows up as a flat grey
+				// gap. Cover everything below the horizon with the same dark void colour vanilla uses.
+				GlStateManager.disableFog();
+				GlStateManager.disableBlend();
+				GlStateManager.disableCull();
+				GlStateManager.shadeModel(7424);
+				bufferbuilder.begin(6, DefaultVertexFormats.POSITION_COLOR);
+				float vr = f * 0.2F + 0.04F;
+				float vg = f1 * 0.2F + 0.04F;
+				float vb = f2 * 0.6F + 0.1F;
+				bufferbuilder.pos(0.0D, -90.0D, 0.0D).color(vr, vg, vb, 1.0F).endVertex();
+
+				for (int k = 0; k <= 16; ++k) {
+					float ang = (float) k * ((float) Math.PI * 2F) / 16.0F;
+					bufferbuilder.pos((double) (MathHelper.sin(ang) * 90.0F), 0.0D, (double) (MathHelper.cos(ang) * 90.0F))
+							.color(vr, vg, vb, 1.0F).endVertex();
+				}
+
+				tessellator.draw();
+				GlStateManager.enableCull();
+				GlStateManager.enableFog();
+			}
+
 			GlStateManager.color(0.0F, 0.0F, 0.0F);
 			double d3 = this.mc.player.getPositionEyes(partialTicks).yCoord - this.theWorld.getHorizon();
 
