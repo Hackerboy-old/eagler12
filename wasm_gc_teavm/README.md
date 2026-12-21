@@ -1,9 +1,15 @@
 
 # EaglercraftX WASM-GC Runtime
 
-This folder contains the Gradle project for compiling the EaglercraftX 1.8 client to WASM. This requires a special fork of TeaVM that has been modified for Eaglercraft. The `settings.gradle` and `build.gradle` are set up to download the binaries automatically but if you would like to build the TeaVM fork yourself you can use the TeaVM fork's `publishToMavenLocal` gradle task and replace the URL maven repository declarations in the gradle build scripts with `mavenLocal()` instead.
+This folder contains the Gradle project for compiling the EaglercraftX client to WASM. It builds with the regular upstream release of [TeaVM](https://github.com/konsoletyper/teavm), which Gradle downloads from Maven Central automatically. The old Eaglercraft fork ([eagler-teavm, branch eagler-r3](https://github.com/Eaglercraft-TeaVM-Fork/eagler-teavm/tree/eagler-r3)) is no longer needed. The Eaglercraft specific runtime code lives in `../src/wasm-gc-teavm`.
 
-**TeaVM Fork: [https://github.com/Eaglercraft-TeaVM-Fork/eagler-teavm/tree/eagler-r3](https://github.com/Eaglercraft-TeaVM-Fork/eagler-teavm/tree/eagler-r3)**
+### To update TeaVM:
+Run `./UpdateTeaVM.sh` (Linux/macOS) or `UpdateTeaVM.bat` (Windows) from this folder. It looks up the newest TeaVM release on Maven Central, changes the version in `build.gradle`, and checks that Gradle can download it and that the game still compiles. If the check fails, `build.gradle` is put back. Then run `./CompileWASMClient.sh` to do the full build, which is the real test.
+- `./UpdateTeaVM.sh --check` only shows the current and newest version
+- `./UpdateTeaVM.sh 0.17.0` switches to one specific version, so it also works as a rollback
+- `./UpdateTeaVM.sh --no-verify` edits `build.gradle` without the Gradle check
+
+This only updates the WASM GC build. The JS build in the repository root stays on its own TeaVM version.
 
 ### To compile the client:
 Run `./CompileWASMClient.sh` from this folder to execute the following steps in order:
