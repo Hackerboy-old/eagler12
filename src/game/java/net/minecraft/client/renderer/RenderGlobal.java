@@ -116,6 +116,7 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 	private Set<RenderChunk> chunksToUpdate = Sets.<RenderChunk>newLinkedHashSet();
 	public Set chunksToResortTransparency = Sets.newLinkedHashSet();
     public Set chunksToUpdateForced = Sets.newLinkedHashSet();
+	private final List<Entity> multipassEntityScratch = Lists.<Entity>newArrayList();
 	private List<RenderGlobal.ContainerLocalRenderInformation> renderInfos = Lists.<RenderGlobal.ContainerLocalRenderInformation>newArrayListWithCapacity(
 			69696);
 	private final Set<TileEntity> setTileEntities = Sets.<TileEntity>newHashSet();
@@ -541,9 +542,13 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 				}
 			}
 
-			List<Entity> list1 = Lists.<Entity>newArrayList();
-			List<Entity> list2 = Lists.<Entity>newArrayList();
-			BlockPos blockpos$pooledmutableblockpos = new BlockPos();
+			// reuse the multipass list across frames instead of allocating one per frame
+			List<Entity> list2 = this.multipassEntityScratch;
+			list2.clear();
+			Entity viewEntity = this.mc.getRenderViewEntity();
+			boolean viewSleeping = viewEntity instanceof EntityLivingBase
+					&& ((EntityLivingBase) viewEntity).isPlayerSleeping();
+			boolean viewHidden = this.mc.gameSettings.thirdPersonView == 0 && !viewSleeping;
 
 			label738: for (int ii = 0, ll = this.renderInfos.size(); ii < ll; ++ii) {
 				RenderGlobal.ContainerLocalRenderInformation renderglobal$containerlocalrenderinformation = this.renderInfos
@@ -559,17 +564,9 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 								|| entity2.isRidingOrBeingRiddenBy(this.mc.player);
 
 						if (shouldRender) {
-							boolean flag1 = this.mc.getRenderViewEntity() instanceof EntityLivingBase
-									? ((EntityLivingBase) this.mc.getRenderViewEntity()).isPlayerSleeping()
-									: false;
-
-							if ((entity2 != this.mc.getRenderViewEntity() || this.mc.gameSettings.thirdPersonView != 0
-									|| flag1)) {
+							if (entity2 != viewEntity || !viewHidden) {
 								++this.countEntitiesRendered;
 								this.renderManager.renderEntityStatic(entity2, partialTicks, false);
-								if (this.isOutlineActive(entity2, entity, camera)) {
-									list1.add(entity2);
-								}
 								if (this.renderManager.isRenderMultipass(entity2)) {
 									list2.add(entity2);
 								}
@@ -604,6 +601,7 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 					Entity entity3 = list2.get(i3);
 					this.renderManager.renderMultipass(entity3, partialTicks);
 				}
+				list2.clear();
 			}
 
 			RenderHelper.enableStandardItemLighting();
