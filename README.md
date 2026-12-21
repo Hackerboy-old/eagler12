@@ -57,3 +57,13 @@ This is eclipse-specific problem, just import it into IntelliJ as a Gradle proje
 If you are trying to use the desktop runtime on Linux, make sure you add the "desktopRuntime" folder to the `LD_LIBRARY_PATH` environment variable of the Java process. This should be done automatically by the Eclipse project's default run configuration, but it might not work properly on every system ~~or when the Eclipse project is imported into IntelliJ.~~
 
 The source codes of EaglercraftXBungee and EaglercraftXVelocity are not included here.
+
+### Porting 1.8 mods and clients (Eagler dev kit)
+
+The workspace includes the [Eagler dev kit](https://github.com/radmanplays/Eagler-dev-kit) so code written for LWJGL 2 and Gson can be ported with fewer changes:
+
+- `org.lwjgl.opengl.GL11`, `GL12`, `Display`, `org.lwjgl.input.Keyboard`, `Mouse`, `org.lwjgl.util.glu.GLU` and `org.lwjgl.LWJGLException` forward to the engine (`GlStateManager`, `EaglercraftGPU`, the Eaglercraft `Keyboard`/`Mouse`/`Display`). They were written for 1.8, so some calls may need adjusting.
+- `GlStateManager.enableScissor()`, `disableScissor()` and `glScissor(x, y, w, h)` clip drawing to a rectangle. They are wired up on the desktop, JS and WASM GC targets.
+- `com.google.gson` is a reflection-free Gson port. It reads and writes `JsonObject`/`JsonArray` trees. It cannot turn arbitrary classes into JSON on its own, so register an adapter (see `net.peyton.gson.adapters`) for those.
+
+Nothing in the game itself uses these classes. Credits: lax1dude (Gson port), Peytonplayz585 (LWJGL compatibility layer), radmanplays (extended compatibility layer and the dev kit).

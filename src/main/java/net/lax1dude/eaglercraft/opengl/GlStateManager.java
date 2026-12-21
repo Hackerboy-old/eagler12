@@ -35,6 +35,7 @@ public class GlStateManager {
 	static final Logger logger = LogManager.getLogger("GlStateManager");
 
 	static boolean stateDepthTest = false;
+	static boolean stateScissorTest = false;
 	static boolean stateDepthTestStash = false;
 	static int stateDepthFunc = -1;
 	static boolean stateDepthMask = true;
@@ -687,6 +688,24 @@ public class GlStateManager {
 
 	public static void disableRescaleNormal() {
 		
+	}
+
+	public static void enableScissor() {
+		if(!stateScissorTest) {
+			_wglEnable(GL_SCISSOR_TEST);
+			stateScissorTest = true;
+		}
+	}
+
+	public static void disableScissor() {
+		if(stateScissorTest) {
+			_wglDisable(GL_SCISSOR_TEST);
+			stateScissorTest = false;
+		}
+	}
+
+	public static void glScissor(int x, int y, int w, int h) {
+		_wglScissor(x, y, w, h);
 	}
 
 	public static void viewport(int x, int y, int w, int h) {
