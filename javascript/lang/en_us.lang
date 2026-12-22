@@ -4136,6 +4136,7 @@ eaglercraft.options.fastSortOF=Fast Translucent Sort
 eaglercraft.options.lowMemoryPresetOF=Low Memory Preset
 eaglercraft.options.fastBeaconBeamOF=Fast Beacon Beam
 eaglercraft.options.fastHopperOF=Fast Hoppers
+eaglercraft.options.entityCullingOF=Entity Culling
 eaglercraft.options.clumpXpOrbsOF=XP Orb Merging
 eaglercraft.options.fastCraftingOF=Fast Crafting
 eaglercraft.options.idleAiRangeOF=Idle Mob AI Range

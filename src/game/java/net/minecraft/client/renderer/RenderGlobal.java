@@ -51,6 +51,7 @@ import net.minecraft.client.renderer.chunk.VisGraph;
 import net.minecraft.client.renderer.culling.ClippingHelper;
 import net.minecraft.client.renderer.culling.ClippingHelperImpl;
 import net.minecraft.client.renderer.culling.Frustum;
+import net.minecraft.client.renderer.culling.EntityCulling;
 import net.minecraft.client.renderer.culling.ICamera;
 import net.minecraft.client.renderer.entity.RenderManager;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
@@ -117,6 +118,7 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 	public Set chunksToResortTransparency = Sets.newLinkedHashSet();
     public Set chunksToUpdateForced = Sets.newLinkedHashSet();
 	private final List<Entity> multipassEntityScratch = Lists.<Entity>newArrayList();
+	private final EntityCulling entityCulling = new EntityCulling();
 	private List<RenderGlobal.ContainerLocalRenderInformation> renderInfos = Lists.<RenderGlobal.ContainerLocalRenderInformation>newArrayListWithCapacity(
 			69696);
 	private final Set<TileEntity> setTileEntities = Sets.<TileEntity>newHashSet();
@@ -549,6 +551,13 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 			boolean viewSleeping = viewEntity instanceof EntityLivingBase
 					&& ((EntityLivingBase) viewEntity).isPlayerSleeping();
 			boolean viewHidden = this.mc.gameSettings.thirdPersonView == 0 && !viewSleeping;
+			// entities behind solid terrain are skipped, only from the first person view and never while flying through blocks
+			boolean cullEntities = this.mc.gameSettings.entityCullingOF && viewEntity != null
+					&& this.mc.gameSettings.thirdPersonView == 0 && !viewSleeping && !viewEntity.noClip
+					&& !this.mc.player.isSpectator();
+			if (cullEntities) {
+				this.entityCulling.beginFrame(this.theWorld, d3, d4 + (double) viewEntity.getEyeHeight(), d5);
+			}
 
 			label738: for (int ii = 0, ll = this.renderInfos.size(); ii < ll; ++ii) {
 				RenderGlobal.ContainerLocalRenderInformation renderglobal$containerlocalrenderinformation = this.renderInfos
@@ -562,6 +571,11 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 					for (Entity entity2 : classinheritancemultimap) {
 						boolean shouldRender = this.renderManager.shouldRender(entity2, camera, d0, d1, d2)
 								|| entity2.isRidingOrBeingRiddenBy(this.mc.player);
+
+						if (shouldRender && cullEntities && this.entityCulling.isHidden(entity2)) {
+							shouldRender = false;
+							++this.countEntitiesHidden;
+						}
 
 						if (shouldRender) {
 							if (entity2 != viewEntity || !viewHidden) {

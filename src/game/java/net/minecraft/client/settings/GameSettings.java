@@ -206,6 +206,7 @@ public class GameSettings {
 	public boolean fastSortOF = true;
 	public boolean fastBeaconBeamOF = true;
 	public boolean fastHopperOF = true;
+	public boolean entityCullingOF = true;
 	public boolean clumpXpOrbsOF = true;
 	public boolean fastCraftingOF = true;
 	public int idleAiRangeOF = 48;
@@ -1078,6 +1079,10 @@ public class GameSettings {
 						this.fastHopperOF = "true".equals(s2);
 					}
 
+					if ("entityCullingOF".equals(s1)) {
+						this.entityCullingOF = "true".equals(s2);
+					}
+
 					if ("clumpXpOrbsOF".equals(s1)) {
 						this.clumpXpOrbsOF = "true".equals(s2);
 					}
@@ -1320,6 +1325,7 @@ public class GameSettings {
 			printwriter.println("fastSortOF:" + this.fastSortOF);
 			printwriter.println("fastBeaconBeamOF:" + this.fastBeaconBeamOF);
 			printwriter.println("fastHopperOF:" + this.fastHopperOF);
+			printwriter.println("entityCullingOF:" + this.entityCullingOF);
 			printwriter.println("clumpXpOrbsOF:" + this.clumpXpOrbsOF);
 			printwriter.println("fastCraftingOF:" + this.fastCraftingOF);
 			printwriter.println("idleAiRangeOF:" + this.idleAiRangeOF);

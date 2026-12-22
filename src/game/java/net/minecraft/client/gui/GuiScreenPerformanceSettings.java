@@ -24,10 +24,10 @@ public class GuiScreenPerformanceSettings extends GuiScreen {
 		this.buttonList.clear();
 		int x = this.width / 2 - 100;
 		int y = this.height / 6 + 8;
-		for (int i = 0; i < 7; ++i) {
-			this.buttonList.add(new GuiButton(i, x, y + i * 24, 200, 20, label(i)));
+		for (int i = 0; i < 8; ++i) {
+			this.buttonList.add(new GuiButton(i, x, y + i * 22, 200, 20, label(i)));
 		}
-		this.buttonList.add(new GuiButton(7, x, this.height - 27, 120, 20, label(7)));
+		this.buttonList.add(new GuiButton(8, x, this.height - 27, 120, 20, label(8)));
 		this.buttonList.add(new GuiButton(200, x + 124, this.height - 27, 76, 20, I18n.format("gui.done")));
 	}
 
@@ -53,6 +53,8 @@ public class GuiScreenPerformanceSettings extends GuiScreen {
 			return I18n.format("eaglercraft.options.idleAiRangeOF") + ": "
 					+ (settings.idleAiRangeOF <= 0 ? I18n.format("options.off") : settings.idleAiRangeOF + "");
 		case 7:
+			return I18n.format("eaglercraft.options.entityCullingOF") + ": " + onOff(settings.entityCullingOF);
+		case 8:
 			return I18n.format("eaglercraft.options.lowMemoryPresetOF");
 		default:
 			return I18n.format("eaglercraft.options.performanceNote");
@@ -112,6 +114,9 @@ public class GuiScreenPerformanceSettings extends GuiScreen {
 			break;
 		}
 		case 7:
+			settings.entityCullingOF = !settings.entityCullingOF;
+			break;
+		case 8:
 			applyLowMemoryPreset();
 			break;
 		case 200:

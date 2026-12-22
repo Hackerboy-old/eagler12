@@ -263,6 +263,9 @@ public abstract class Entity implements ICommandSender {
 	 * frustum.
 	 */
 	public boolean ignoreFrustumCheck;
+	/** Entity culling cache: frame of the last visibility check and its result. */
+	public int cullCheckFrame = -1000;
+	public boolean cullHidden;
 	public boolean isAirBorne;
 	public int timeUntilPortal;
 
