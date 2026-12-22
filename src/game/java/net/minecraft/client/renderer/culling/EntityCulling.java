@@ -3,6 +3,13 @@ package net.minecraft.client.renderer.culling;
 import net.minecraft.entity.Entity;
 import net.minecraft.entity.EntityHanging;
 import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.tileentity.TileEntity;
+import net.minecraft.tileentity.TileEntityBed;
+import net.minecraft.tileentity.TileEntityChest;
+import net.minecraft.tileentity.TileEntityEnderChest;
+import net.minecraft.tileentity.TileEntityShulkerBox;
+import net.minecraft.tileentity.TileEntitySign;
+import net.minecraft.tileentity.TileEntitySkull;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
@@ -88,12 +95,53 @@ public final class EntityCulling implements OcclusionCuller.OpacityGrid {
 		}
 
 		entity.cullCheckFrame = this.frame;
-		entity.cullHidden = !this.isAnyPointVisible(bb, w, h, d, cx, cy, cz);
+		entity.cullHidden = !this.isAnyPointVisible(bb.minY, bb.maxY, w, h, d, cx, cy, cz);
 		return entity.cullHidden;
 	}
 
-	private boolean isAnyPointVisible(AxisAlignedBB bb, double w, double h, double d, double cx, double cy,
-			double cz) {
+	/**
+	 * Same test for block entities. Only the small renderers that stay inside their own block are checked
+	 * (chests, signs, heads, shulker boxes, beds). Anything that draws beams, big models or animations
+	 * is always drawn.
+	 */
+	public boolean isHidden(TileEntity te) {
+		if (!(te instanceof TileEntityChest || te instanceof TileEntityEnderChest || te instanceof TileEntitySign
+				|| te instanceof TileEntitySkull || te instanceof TileEntityShulkerBox
+				|| te instanceof TileEntityBed)) {
+			return false;
+		}
+
+		BlockPos p = te.getPos();
+		double cx = (double) p.getX() + 0.5D;
+		double cy = (double) p.getY() + 0.5D;
+		double cz = (double) p.getZ() + 0.5D;
+		double dx = cx - this.camX;
+		double dy = cy - this.camY;
+		double dz = cz - this.camZ;
+		double distSq = dx * dx + dy * dy + dz * dz;
+
+		if (distSq < MIN_DISTANCE_SQ || distSq > MAX_DISTANCE_SQ) {
+			te.cullHidden = false;
+			return false;
+		}
+
+		int age = this.frame - te.cullCheckFrame;
+		if (age < (te.cullHidden ? RECHECK_HIDDEN_FRAMES : RECHECK_VISIBLE_FRAMES)) {
+			return te.cullHidden;
+		}
+
+		if (this.linesLeft <= 0) {
+			return te.cullHidden;
+		}
+
+		te.cullCheckFrame = this.frame;
+		te.cullHidden = !this.isAnyPointVisible((double) p.getY(), (double) p.getY() + 1.0D, 1.0D, 1.0D, 1.0D, cx,
+				cy, cz);
+		return te.cullHidden;
+	}
+
+	private boolean isAnyPointVisible(double minY, double maxY, double w, double h, double d, double cx,
+			double cy, double cz) {
 		if (this.lineClear(cx, cy, cz)) {
 			return true;
 		}
@@ -105,7 +153,7 @@ public final class EntityCulling implements OcclusionCuller.OpacityGrid {
 		double sideX = w * 0.45D;
 		double sideZ = d * 0.45D;
 
-		return this.lineClear(cx, bb.maxY - 0.05D, cz) || this.lineClear(cx, bb.minY + 0.05D, cz)
+		return this.lineClear(cx, maxY - 0.05D, cz) || this.lineClear(cx, minY + 0.05D, cz)
 				|| this.lineClear(cx + sideX, cy, cz + sideZ) || this.lineClear(cx - sideX, cy, cz + sideZ)
 				|| this.lineClear(cx + sideX, cy, cz - sideZ) || this.lineClear(cx - sideX, cy, cz - sideZ);
 	}

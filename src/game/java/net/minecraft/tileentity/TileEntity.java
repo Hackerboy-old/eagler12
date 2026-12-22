@@ -35,6 +35,9 @@ public abstract class TileEntity {
 	protected World world;
 	protected BlockPos pos = BlockPos.ORIGIN;
 	protected boolean tileEntityInvalid;
+	/** Culling cache: frame of the last visibility check and its result. */
+	public int cullCheckFrame = -1000;
+	public boolean cullHidden;
 	private int blockMetadata = -1;
 
 	/** the Block type that this TileEntity is contained within */

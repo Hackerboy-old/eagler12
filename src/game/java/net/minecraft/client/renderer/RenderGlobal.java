@@ -628,14 +628,20 @@ public class RenderGlobal implements IWorldEventListener, IResourceManagerReload
 
 				if (!list3.isEmpty()) {
 					for (int m = 0, n = list3.size(); m < n; ++m) {
-						TileEntityRendererDispatcher.instance.renderTileEntity((TileEntity) list3.get(m), partialTicks,
-								-1);
+						TileEntity chunkTile = (TileEntity) list3.get(m);
+						if (cullEntities && this.entityCulling.isHidden(chunkTile)) {
+							continue;
+						}
+						TileEntityRendererDispatcher.instance.renderTileEntity(chunkTile, partialTicks, -1);
 					}
 				}
 			}
 
 			synchronized (this.setTileEntities) {
 				for (TileEntity tileentity : this.setTileEntities) {
+					if (cullEntities && this.entityCulling.isHidden(tileentity)) {
+						continue;
+					}
 					TileEntityRendererDispatcher.instance.renderTileEntity(tileentity, partialTicks, -1);
 				}
 			}
