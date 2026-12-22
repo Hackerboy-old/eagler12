@@ -57,6 +57,7 @@ public class TextureUtils {
 	}
 	
 	public static void resourcesReloaded(IResourceManager p_resourcesReloaded_0_) {
+		RandomEntities.update();
 		if (getTextureMapBlocks() != null) {
 			CustomItems.updateModels();
 			CustomSky.update();

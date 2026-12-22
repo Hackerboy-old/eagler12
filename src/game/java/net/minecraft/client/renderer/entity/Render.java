@@ -20,6 +20,7 @@ import net.minecraft.entity.player.EntityPlayer;
 import net.minecraft.scoreboard.ScorePlayerTeam;
 import net.minecraft.util.EnumBlockRenderType;
 import net.minecraft.util.ResourceLocation;
+import net.optifine.RandomEntities;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.math.MathHelper;
@@ -118,6 +119,7 @@ public abstract class Render<T extends Entity> {
 		if (resourcelocation == null) {
 			return false;
 		} else {
+			resourcelocation = RandomEntities.getTexture(resourcelocation, entity);
 			this.bindTexture(resourcelocation);
 			return true;
 		}
