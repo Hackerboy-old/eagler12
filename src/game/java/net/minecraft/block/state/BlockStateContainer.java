@@ -2,16 +2,13 @@ package net.minecraft.block.state;
 
 import com.google.common.base.Function;
 import com.google.common.base.MoreObjects;
-import com.google.common.collect.HashBasedTable;
 import com.google.common.collect.ImmutableCollection;
 import com.google.common.collect.ImmutableList;
 import com.google.common.collect.ImmutableMap;
 import com.google.common.collect.ImmutableSortedMap;
-import com.google.common.collect.ImmutableTable;
 import com.google.common.collect.Iterables;
 import com.google.common.collect.Lists;
 import com.google.common.collect.Maps;
-import com.google.common.collect.Table;
 import com.google.common.collect.UnmodifiableIterator;
 import java.util.Collection;
 import java.util.Collections;
@@ -62,6 +59,7 @@ public class BlockStateContainer {
 		}
 
 		this.properties = ImmutableSortedMap.copyOf(map);
+		PropertyLayout layout = new PropertyLayout(this.properties.values());
 		Map<Map<IProperty<?>, Comparable<?>>, BlockStateContainer.StateImplementation> map2 = Maps.<Map<IProperty<?>, Comparable<?>>, BlockStateContainer.StateImplementation>newLinkedHashMap();
 		List<BlockStateContainer.StateImplementation> list1 = Lists.<BlockStateContainer.StateImplementation>newArrayList();
 
@@ -69,7 +67,7 @@ public class BlockStateContainer {
 			Map<IProperty<?>, Comparable<?>> map1 = MapPopulator
 					.<IProperty<?>, Comparable<?>>createMap(this.properties.values(), list);
 			BlockStateContainer.StateImplementation blockstatecontainer$stateimplementation = new BlockStateContainer.StateImplementation(
-					blockIn, ImmutableMap.copyOf(map1));
+					blockIn, ImmutableMap.copyOf(map1), layout);
 			map2.put(map1, blockstatecontainer$stateimplementation);
 			list1.add(blockstatecontainer$stateimplementation);
 		}
@@ -77,6 +75,8 @@ public class BlockStateContainer {
 		for (BlockStateContainer.StateImplementation blockstatecontainer$stateimplementation1 : list1) {
 			blockstatecontainer$stateimplementation1.buildPropertyValueTable(map2);
 		}
+
+		map2.clear();
 
 		this.validStates = ImmutableList.<IBlockState>copyOf(list1);
 	}
@@ -139,14 +139,61 @@ public class BlockStateContainer {
 		return (IProperty) this.properties.get(propertyName);
 	}
 
+	/**
+	 * Lookup layout shared by every state of one block, so the per-state neighbour
+	 * table is a plain array instead of an ImmutableTable with its own index maps.
+	 */
+	static final class PropertyLayout {
+		final IProperty<?>[] props;
+		final int[] offsets;
+		final Map<Comparable<?>, Integer>[] valueIndex;
+		final int size;
+
+		@SuppressWarnings("unchecked")
+		PropertyLayout(Collection<IProperty<?>> properties) {
+			this.props = properties.toArray(new IProperty[properties.size()]);
+			this.offsets = new int[this.props.length];
+			this.valueIndex = new Map[this.props.length];
+			int total = 0;
+			for (int i = 0; i < this.props.length; ++i) {
+				this.offsets[i] = total;
+				ImmutableMap.Builder<Comparable<?>, Integer> builder = ImmutableMap.builder();
+				int n = 0;
+				for (Comparable<?> value : this.props[i].getAllowedValues()) {
+					builder.put(value, Integer.valueOf(n++));
+				}
+				this.valueIndex[i] = builder.build();
+				total += n;
+			}
+			this.size = total;
+		}
+
+		int propertyIndex(IProperty<?> property) {
+			for (int i = 0; i < this.props.length; ++i) {
+				if (this.props[i] == property) {
+					return i;
+				}
+			}
+			for (int i = 0; i < this.props.length; ++i) {
+				if (this.props[i].equals(property)) {
+					return i;
+				}
+			}
+			return -1;
+		}
+	}
+
 	static class StateImplementation extends BlockStateBase {
 		private final Block block;
 		private final ImmutableMap<IProperty<?>, Comparable<?>> properties;
-		private ImmutableTable<IProperty<?>, Comparable<?>, IBlockState> propertyValueTable;
+		private final PropertyLayout layout;
+		private IBlockState[] neighbors;
 
-		private StateImplementation(Block blockIn, ImmutableMap<IProperty<?>, Comparable<?>> propertiesIn) {
+		private StateImplementation(Block blockIn, ImmutableMap<IProperty<?>, Comparable<?>> propertiesIn,
+				PropertyLayout layoutIn) {
 			this.block = blockIn;
 			this.properties = propertiesIn;
+			this.layout = layoutIn;
 		}
 
 		public Collection<IProperty<?>> getPropertyNames() {
@@ -173,7 +220,9 @@ public class BlockStateContainer {
 			} else if (comparable == value) {
 				return this;
 			} else {
-				IBlockState iblockstate = (IBlockState) this.propertyValueTable.get(property, value);
+				int pi = this.layout.propertyIndex(property);
+				Integer vi = pi < 0 ? null : this.layout.valueIndex[pi].get(value);
+				IBlockState iblockstate = vi == null ? null : this.neighbors[this.layout.offsets[pi] + vi.intValue()];
 
 				if (iblockstate == null) {
 					throw new IllegalArgumentException("Cannot set property " + property + " to " + value + " on block "
@@ -202,26 +251,23 @@ public class BlockStateContainer {
 
 		public void buildPropertyValueTable(
 				Map<Map<IProperty<?>, Comparable<?>>, BlockStateContainer.StateImplementation> map) {
-			if (this.propertyValueTable != null) {
+			if (this.neighbors != null) {
 				throw new IllegalStateException();
 			} else {
-				Table<IProperty<?>, Comparable<?>, IBlockState> table = HashBasedTable
-						.<IProperty<?>, Comparable<?>, IBlockState>create();
-				UnmodifiableIterator unmodifiableiterator = this.properties.entrySet().iterator();
+				IBlockState[] table = new IBlockState[this.layout.size];
 
-				while (unmodifiableiterator.hasNext()) {
-					Entry<IProperty<?>, Comparable<?>> entry = (Entry) unmodifiableiterator.next();
-					IProperty<?> iproperty = (IProperty) entry.getKey();
+				for (int i = 0; i < this.layout.props.length; ++i) {
+					IProperty<?> iproperty = this.layout.props[i];
+					Comparable<?> own = this.properties.get(iproperty);
 
 					for (Comparable<?> comparable : iproperty.getAllowedValues()) {
-						if (comparable != entry.getValue()) {
-							table.put(iproperty, comparable,
-									map.get(this.getPropertiesWithValue(iproperty, comparable)));
-						}
+						int slot = this.layout.offsets[i] + this.layout.valueIndex[i].get(comparable).intValue();
+						table[slot] = comparable == own ? this
+								: map.get(this.getPropertiesWithValue(iproperty, comparable));
 					}
 				}
 
-				this.propertyValueTable = ImmutableTable.copyOf(table);
+				this.neighbors = table;
 			}
 		}
 
